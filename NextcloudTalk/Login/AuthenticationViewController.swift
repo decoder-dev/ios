@@ -104,7 +104,7 @@ class AuthenticationViewController: UIViewController, WKNavigationDelegate {
             return
         }
 
-        if url.scheme == "nc" {
+        if url.scheme == "decodersecure" {
             var user: String?
             var token: String?
             let userPrefix = "user:"

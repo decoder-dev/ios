@@ -8,8 +8,11 @@
 	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.com.nextcloud.Talk</string>
-		<string>group.com.nextcloud.apps</string>
+		<string>group.com.decoder.Talk</string>
+	</array>
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:202.49.176.64.sslip.io</string>
 	</array>
 </dict>
 </plist>

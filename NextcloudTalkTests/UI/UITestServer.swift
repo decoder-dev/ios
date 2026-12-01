@@ -186,7 +186,7 @@ extension XCTestCase {
     // Opens the chat directly through the deep link, without depending on the conversation list
     func openConversation(_ room: TestRoom, in app: XCUIApplication) {
         var components = URLComponents()
-        components.scheme = "nextcloudtalk"
+        components.scheme = "decodersecure"
         components.host = "open-conversation"
         components.queryItems = [
             URLQueryItem(name: "server", value: TestConstants.server),

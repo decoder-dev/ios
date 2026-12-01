@@ -53,6 +53,10 @@ class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateD
 
         // Server TextField
         serverTextField.delegate = self
+        if forceDomain.boolValue || isBrandedApp.boolValue {
+            serverTextField.text = domain
+            serverTextField.isUserInteractionEnabled = false
+        }
         serverTextField.textColor = NCAppBranding.brandTextColor()
         serverTextField.tintColor = NCAppBranding.brandTextColor()
         serverTextField.layer.borderColor = NCAppBranding.brandTextColor().cgColor

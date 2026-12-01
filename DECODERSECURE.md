@@ -1,0 +1,44 @@
+# DecoderSecure Talk iOS
+
+## Что изменено
+
+- Репозиторий: `nextcloud/talk-ios`, именно Talk, а не Nextcloud Files.
+- Сервер предустановлен и не редактируется: `https://202.49.176.64.sslip.io`.
+- Бренд, цвет, логотип и иконка заменены на DecoderSecure.
+- Bundle ID приложения: `com.decoder.Talk`; App Group: `group.com.decoder.Talk`.
+- Схема приложения и Login Flow callback: `decodersecure://`.
+- Добавлены `decodersecure://authorize` и Universal Link `https://202.49.176.64.sslip.io/login?platform=ios`.
+- Добавлены unit-тесты `NCAuthorizationLinkTests`.
+
+## Сборка
+
+1. Выполните `pod install` на Mac с CocoaPods.
+2. Откройте `NextcloudTalk.xcworkspace` в Xcode.
+3. Выберите свою команду подписи. Team ID исходного проекта Nextcloud не используется.
+4. Соберите схему `NextcloudTalk` и проверьте на своём устройстве.
+
+Сборка и тесты здесь не выполнялись: текущий хост Windows не содержит Xcode, CocoaPods и Simulator.
+
+## Universal Link
+
+Custom scheme `decodersecure://authorize` работает без Team ID.
+
+Для Universal Link:
+
+1. Замените `TEAM_ID_PLACEHOLDER` в `server/apple-app-site-association` на Team ID своей команды подписи.
+2. Обновите AASA на сервере в `/var/www/html/.well-known/apple-app-site-association` контейнера `nextcloud-aio-nextcloud`.
+3. Итоговый appID должен быть `<TEAM_ID>.com.decoder.Talk`.
+4. Сохраните Associated Domain `applinks:202.49.176.64.sslip.io` при подписи.
+
+AASA опубликован по адресу:
+
+`https://202.49.176.64.sslip.io/.well-known/apple-app-site-association`
+
+## Проверка
+
+- При запуске адрес сервера уже заполнен и не редактируется.
+- `decodersecure://authorize` открывает вход и проверку Talk capabilities.
+- После настройки Team ID ссылка `/login?platform=ios` открывает приложение напрямую.
+- После веб-авторизации токен возвращается через `decodersecure://`.
+
+Серверное приложение `decodersecure` уже показывает кнопку «Открыть приложение iOS» на iPhone/iPad.

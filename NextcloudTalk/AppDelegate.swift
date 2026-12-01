@@ -94,6 +94,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate, PKPushRegistryDelegate {
     }
 
     func application(_ application: UIApplication, continue userActivity: NSUserActivity, restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void) -> Bool {
+        if userActivity.activityType == NSUserActivityTypeBrowsingWeb,
+           let url = userActivity.webpageURL,
+           NCAuthorizationLink.isAuthorizationURL(url) {
+            NCUserInterfaceController.sharedInstance().presentLoginViewController(forServerURL: domain, withUser: nil)
+            return true
+        }
+
         let intent = userActivity.interaction?.intent
         let audioCallIntent = intent is INStartAudioCallIntent
         let videoCallIntent = intent is INStartVideoCallIntent
@@ -155,12 +162,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate, PKPushRegistryDelegate {
             return false
         }
         let scheme = urlComponents.scheme
-        if scheme == "nextcloudtalk" {
+        if scheme == NCAuthorizationLink.scheme {
             let action = urlComponents.host
             if action == "open-conversation" {
                 NCUserInterfaceController.sharedInstance().presentChatForURL(urlComponents)
                 return true
-            } else if action == "login", multiAccountEnabled.boolValue {
+            } else if action == NCAuthorizationLink.action {
+                NCUserInterfaceController.sharedInstance().presentLoginViewController(forServerURL: domain, withUser: nil)
+                return true
+            } else if action == "login" {
                 let queryItems = (urlComponents.queryItems ?? []) as NSArray
                 let server = NCUtils.value(forKey: "server", fromQueryItems: queryItems)
                 let user = NCUtils.value(forKey: "user", fromQueryItems: queryItems)

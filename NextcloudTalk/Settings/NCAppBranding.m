@@ -21,19 +21,19 @@ typedef enum NCTextColorStyle {
 
 #pragma mark - App configuration
 
-NSString * const talkAppName = @"Nextcloud Talk";
+NSString * const talkAppName = @"DecoderSecure";
 NSString * const filesAppName = @"Nextcloud";
-NSString * const copyright = @"© 2026 Nextcloud GmbH";
-NSString * const bundleIdentifier = @"com.nextcloud.Talk";
-NSString * const groupIdentifier = @"group.com.nextcloud.Talk";
+NSString * const copyright = @"© 2026 DecoderSecure";
+NSString * const bundleIdentifier = @"com.decoder.Talk";
+NSString * const groupIdentifier = @"group.com.decoder.Talk";
 NSString * const appsGroupIdentifier = @"group.com.nextcloud.apps";
 NSString * const pushNotificationServer = @"https://push-notifications.nextcloud.com";
-NSString * const privacyURL = @"https://nextcloud.com/privacy";
-BOOL const isBrandedApp = NO;
-BOOL const multiAccountEnabled = YES;
-BOOL const useAppsGroup = YES;
+NSString * const privacyURL = @"https://202.49.176.64.sslip.io";
+BOOL const isBrandedApp = YES;
+BOOL const multiAccountEnabled = NO;
+BOOL const useAppsGroup = NO;
 BOOL const forceDomain = NO;
-NSString * const domain = nil;
+NSString * const domain = @"https://202.49.176.64.sslip.io";
 NSString * const appAlternateVersion = @"";
 
 + (NSString *)getAppVersionString
@@ -48,10 +48,10 @@ NSString * const appAlternateVersion = @"";
 
 #pragma mark - Theming
 
-NSString * const brandColorHex = @"#0082C9";
+NSString * const brandColorHex = @"#0F766E";
 NSString * const brandTextColorHex = @"#FFFFFF";
-BOOL const customNavigationLogo = NO;
-BOOL const useServerThemimg = YES;
+BOOL const customNavigationLogo = YES;
+BOOL const useServerThemimg = NO;
 
 + (UIColor *)brandColor
 {

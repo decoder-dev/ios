@@ -158,7 +158,7 @@ public class NCSettingsController: NSObject {
             accounts.append(accountData)
         }
 
-        let error = NKShareAccounts().putShareAccounts(at: appsGroupFolderURL, app: "nextcloudtalk", dataAccounts: accounts)
+        let error = NKShareAccounts().putShareAccounts(at: appsGroupFolderURL, app: "decodersecure", dataAccounts: accounts)
         NSLog("Created accounts file. Error: %@", error?.localizedDescription ?? "nil")
     }
 
