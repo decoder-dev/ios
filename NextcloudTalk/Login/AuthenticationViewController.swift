@@ -104,7 +104,8 @@ class AuthenticationViewController: UIViewController, WKNavigationDelegate {
             return
         }
 
-        if url.scheme == "decodersecure" {
+        // Nextcloud Login Flow v1 returns nc:// by default; DecoderSecure is also accepted.
+        if url.scheme == "nc" || url.scheme == "decodersecure" {
             var user: String?
             var token: String?
             let userPrefix = "user:"
