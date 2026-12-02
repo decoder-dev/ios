@@ -51,6 +51,7 @@ public typealias PresentCallControllerCompletionBlock = () -> Void
         if forceDomain.boolValue {
             let authViewController = AuthenticationViewController(serverUrl: domain)
             authViewController.delegate = self
+            authViewController.user = user
             authViewController.modalPresentationStyle = NCDatabaseManager.sharedInstance().numberOfAccounts() == 0 ? .fullScreen : .automatic
             self.authViewController = authViewController
             mainViewController.present(authViewController, animated: true)
@@ -81,10 +82,12 @@ public typealias PresentCallControllerCompletionBlock = () -> Void
             loginViewController.modalPresentationStyle = NCDatabaseManager.sharedInstance().numberOfAccounts() == 0 ? .fullScreen : .automatic
             self.loginViewController = loginViewController
 
-            mainViewController.present(loginViewController, animated: true)
-        }
-
-        if let serverURL {
+            mainViewController.present(loginViewController, animated: true) {
+                if let serverURL {
+                    loginViewController.startLoginProcess(serverURL: serverURL, user: user)
+                }
+            }
+        } else if let serverURL {
             loginViewController?.startLoginProcess(serverURL: serverURL, user: user)
         }
     }

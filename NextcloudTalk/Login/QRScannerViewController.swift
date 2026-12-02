@@ -17,6 +17,7 @@ class QRScannerViewController: UIViewController, DataScannerViewControllerDelega
     weak var delegate: QRScannerViewControllerDelegate?
 
     private var scannerViewController: DataScannerViewController?
+    private var didHandleLogin = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -138,33 +139,18 @@ class QRScannerViewController: UIViewController, DataScannerViewControllerDelega
         guard case let .barcode(barcode) = item,
               let value = barcode.payloadStringValue else { return }
 
-        if let urlComponents = NSURLComponents(string: value), var path = urlComponents.path, urlComponents.scheme == "nc" {
-            let isOnetimeLogin = (urlComponents.host == "onetime-login")
-            guard urlComponents.host == "login" || isOnetimeLogin else { return }
+        guard !didHandleLogin, let url = URL(string: value) else { return }
+        let isOnetimeLogin = url.host == "onetime-login"
+        guard let credentials = NCAuthorizationLink.loginCredentials(from: url, onetime: isOnetimeLogin) else { return }
 
-            if path.starts(with: "/") {
-                path.removeFirst()
-            }
-
-            if path.contains("user:") && path.contains("password:") && path.contains("server:") {
-                let pathArray = path.components(separatedBy: "&")
-                if pathArray.count == 3 {
-
-                    let user = pathArray[0].replacingOccurrences(of: "user:", with: "")
-                    let password = pathArray[1].replacingOccurrences(of: "password:", with: "")
-                    let serverUrl = pathArray[2].replacingOccurrences(of: "server:", with: "")
-
-                    scannerViewController?.stopScanning()
-                    self.dismiss(animated: true)
-
-                    if isOnetimeLogin {
-                        self.delegate?.qrScanner(self, didScanNextcloudOnetimeLogin: serverUrl, user: user, onetimeToken: password)
-                    } else {
-                        self.delegate?.qrScanner(self, didScanNextcloudLogin: serverUrl, user: user, password: password)
-                    }
-
-                    return
-                }
+        didHandleLogin = true
+        scannerViewController?.stopScanning()
+        // Finish dismissal before the delegate presents an error or switches accounts.
+        dismiss(animated: true) {
+            if isOnetimeLogin {
+                self.delegate?.qrScanner(self, didScanNextcloudOnetimeLogin: credentials.server, user: credentials.user, onetimeToken: credentials.token)
+            } else {
+                self.delegate?.qrScanner(self, didScanNextcloudLogin: credentials.server, user: credentials.user, password: credentials.token)
             }
         }
     }

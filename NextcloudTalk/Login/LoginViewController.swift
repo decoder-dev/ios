@@ -17,6 +17,8 @@ class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateD
 
     var authenticationViewController: AuthenticationViewController?
     var importedNextcloudFilesAccounts: [NKShareAccounts.DataAccounts] = []
+    private var isCheckingServer = false
+    private var capabilitiesRequest: URLSessionDataTask?
 
     @IBOutlet weak var appLogoImageView: UIImageView!
     @IBOutlet weak var serverTextField: UITextField!
@@ -39,6 +41,7 @@ class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateD
         present(qrScannerViewController, animated: true)
     }
     @IBAction func cancelButtonPressed(_ sender: Any) {
+        capabilitiesRequest?.cancel()
         dismiss(animated: true)
     }
 
@@ -162,20 +165,9 @@ class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateD
     }
 
     func startLoginProcess(serverURL: String, user: String?) {
-        var normalizedServerURL = serverURL.lowercased()
-
-        // Check whether baseUrl contain protocol. If not add https:// by default.
-        if !normalizedServerURL.hasPrefix("https://"), !normalizedServerURL.hasPrefix("http://") {
-            normalizedServerURL = "https://" + serverURL
-        }
-
-        // Remove trailing slash
-        if normalizedServerURL.hasSuffix("/") {
-            normalizedServerURL.removeLast()
-        }
-
-        // Check if valid URL
-        if URL(string: normalizedServerURL) == nil {
+        loadViewIfNeeded()
+        guard !isCheckingServer, presentedViewController == nil else { return }
+        guard let normalizedServerURL = NCAuthorizationLink.normalizedServerURL(serverURL) else {
             showAlert(
                 title: NSLocalizedString("Invalid server address", comment: ""),
                 message: NSLocalizedString("Please check that you entered a valid server address.", comment: ""))
@@ -185,55 +177,62 @@ class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateD
         // Set normalized server URL string in text field
         serverTextField.text = normalizedServerURL
 
-        // Remove stored cookies
-        HTTPCookieStorage.shared.cookies?.forEach { cookie in
-            HTTPCookieStorage.shared.deleteCookie(cookie)
-        }
+        isCheckingServer = true
+        [loginButton, qrCodeButton, importAccountButton].forEach { $0.isEnabled = false }
 
         // Start animating activity indicator
         activityIndicatorView.startAnimating()
         activityIndicatorView.isHidden = false
 
         // Check if valid Nextcloud server
-        NCAPIController.sharedInstance().getServerCapabilities(forServer: normalizedServerURL) { serverCapabilities, error in
-            self.activityIndicatorView.stopAnimating()
-            self.activityIndicatorView.isHidden = true
+        capabilitiesRequest = NCAPIController.sharedInstance().getServerCapabilities(forServer: normalizedServerURL) { [weak self] serverCapabilities, error in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.isCheckingServer = false
+                self.capabilitiesRequest = nil
+                [self.loginButton, self.qrCodeButton, self.importAccountButton].forEach { $0.isEnabled = true }
+                self.activityIndicatorView.stopAnimating()
+                self.activityIndicatorView.isHidden = true
 
-            if let error {
-                if error.underlyingError.code == NSURLErrorServerCertificateUntrusted {
-                    DispatchQueue.main.async {
-                        NCCertificate.shared
-                            .presentViewControllerCertificate(
-                                withError: error.underlyingError,
-                                viewController: self,
-                                delegate: self)
-                    }
-                } else {
-                    self.showServerNotFoundAlert(withError: error.underlyingError.localizedDescription)
-                }
-            } else {
-                if let serverCapabilities = serverCapabilities as? [String: Any], let capabilities = serverCapabilities["capabilities"] as? [String: Any] {
-                    if let talk = capabilities["spreed"] as? [String: Any], let features = talk["features"] as? [String], !features.isEmpty {
-                        if features.contains(TalkCapability.minimumRequired.rawValue) {
-                            self.presentAuthenticationViewController(serverURL: normalizedServerURL, user: nil)
-                        } else {
-                            self.showAlert(
-                                title: String(format: NSLocalizedString("%@ version not supported", comment: "{app name} version not supported"), talkAppName),
-                                message: String(format: NSLocalizedString("Please update your server with the latest %@ version available.", comment: "Please update your server with the latest {app name} version available."), talkAppName))
+                guard self.viewIfLoaded?.window != nil else { return }
+
+                if let error {
+                    if error.underlyingError.code == NSURLErrorServerCertificateUntrusted {
+                        DispatchQueue.main.async {
+                            NCCertificate.shared
+                                .presentViewControllerCertificate(
+                                    withError: error.underlyingError,
+                                    viewController: self,
+                                    delegate: self)
                         }
                     } else {
-                        self.showAlert(
-                            title: String(format: NSLocalizedString("%@ not installed", comment: "{app name} is not installed"), talkAppName),
-                            message: String(format: NSLocalizedString("It seems that %@ is not installed in your server.", comment: "It seems that {app name} is not installed in your server."), talkAppName))
+                        self.showServerNotFoundAlert(withError: error.underlyingError.localizedDescription)
                     }
                 } else {
-                    self.showServerNotFoundAlert(withError: nil)
+                    if let serverCapabilities = serverCapabilities as? [String: Any], let capabilities = serverCapabilities["capabilities"] as? [String: Any] {
+                        if let talk = capabilities["spreed"] as? [String: Any], let features = talk["features"] as? [String], !features.isEmpty {
+                            if features.contains(TalkCapability.minimumRequired.rawValue) {
+                                self.presentAuthenticationViewController(serverURL: normalizedServerURL, user: user)
+                            } else {
+                                self.showAlert(
+                                    title: String(format: NSLocalizedString("%@ version not supported", comment: "{app name} version not supported"), talkAppName),
+                                    message: String(format: NSLocalizedString("Please update your server with the latest %@ version available.", comment: "Please update your server with the latest {app name} version available."), talkAppName))
+                            }
+                        } else {
+                            self.showAlert(
+                                title: String(format: NSLocalizedString("%@ not installed", comment: "{app name} is not installed"), talkAppName),
+                                message: String(format: NSLocalizedString("It seems that %@ is not installed in your server.", comment: "It seems that {app name} is not installed in your server."), talkAppName))
+                        }
+                    } else {
+                        self.showServerNotFoundAlert(withError: nil)
+                    }
                 }
             }
         }
     }
 
     func presentAuthenticationViewController(serverURL: String, user: String?) {
+        guard presentedViewController == nil else { return }
         let authenticationVC = AuthenticationViewController(serverUrl: serverURL)
         authenticationVC.delegate = self
         authenticationVC.user = user

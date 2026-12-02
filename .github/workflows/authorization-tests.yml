@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: 2026 DecoderSecure
+# SPDX-License-Identifier: MIT
+
+name: Authorization logic tests
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/authorization-tests.yml'
+      - 'NextcloudTalk/Login/NCAuthorizationLink.swift'
+      - 'NextcloudTalkTests/Unit/Login/**'
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/authorization-tests.yml'
+      - 'NextcloudTalk/Login/NCAuthorizationLink.swift'
+      - 'NextcloudTalkTests/Unit/Login/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  authorization:
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test Foundation authorization logic independently of UIKit
+        shell: bash
+        run: |
+          set -euo pipefail
+          package_dir=$(mktemp -d)
+          mkdir -p "$package_dir/Sources/AuthorizationLogic" "$package_dir/Tests/AuthorizationLogicTests"
+          cp NextcloudTalk/Login/NCAuthorizationLink.swift "$package_dir/Sources/AuthorizationLogic/"
+          sed 's/@testable import NextcloudTalk/@testable import AuthorizationLogic/' \
+            NextcloudTalkTests/Unit/Login/NCAuthorizationLinkTests.swift \
+            > "$package_dir/Tests/AuthorizationLogicTests/NCAuthorizationLinkTests.swift"
+          cat > "$package_dir/Package.swift" <<'SWIFT'
+          // swift-tools-version: 6.0
+          import PackageDescription
+          let package = Package(
+              name: "AuthorizationLogic",
+              targets: [
+                  .target(name: "AuthorizationLogic"),
+                  .testTarget(name: "AuthorizationLogicTests", dependencies: ["AuthorizationLogic"])
+              ])
+          SWIFT
+          swift test --package-path "$package_dir"

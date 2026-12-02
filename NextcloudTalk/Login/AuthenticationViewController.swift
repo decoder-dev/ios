@@ -12,8 +12,6 @@ protocol AuthenticationViewControllerDelegate: AnyObject {
 
 class AuthenticationViewController: UIViewController, WKNavigationDelegate {
 
-    private static let authTokenFlowEndpoint = "/index.php/login/flow"
-
     weak var delegate: AuthenticationViewControllerDelegate?
     var serverUrl: String
     var user: String?
@@ -37,40 +35,29 @@ class AuthenticationViewController: UIViewController, WKNavigationDelegate {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
 
-        var urlString = "\(serverUrl)\(AuthenticationViewController.authTokenFlowEndpoint)"
-
-        if let user {
-            urlString = "\(urlString)?user=\(user)"
-        }
-
-        guard let url = URL(string: urlString) else {
-            NSLog("Invalid login flow URL: %@", urlString)
+        guard let url = NCAuthorizationLink.loginFlowURL(server: serverUrl, user: user) else {
+            showAuthenticationError(NSLocalizedString("Invalid server address", comment: ""))
             return
         }
 
-        let storage = HTTPCookieStorage.shared
-        storage.cookies?.forEach { storage.deleteCookie($0) }
+        var request = URLRequest(url: url)
+        request.setValue("true", forHTTPHeaderField: "OCS-APIRequest")
 
-        let websiteDataTypes = WKWebsiteDataStore.allWebsiteDataTypes()
-        WKWebsiteDataStore.default().removeData(ofTypes: websiteDataTypes, modifiedSince: Date(timeIntervalSince1970: 0)) {
-            var request = URLRequest(url: url)
-            request.setValue("true", forHTTPHeaderField: "OCS-APIRequest")
+        // This flow owns an isolated cookie store; other accounts keep their cookies.
+        let webView = DebounceWebView(frame: view.bounds, configuration: configuration)
+        webView.customUserAgent = NCAppBranding.userAgentForLogin()
+        webView.navigationDelegate = self
+        webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(webView)
+        self.webView = webView
 
-            let webView = DebounceWebView(frame: self.view.frame, configuration: configuration)
-            webView.customUserAgent = NCAppBranding.userAgentForLogin()
-            webView.navigationDelegate = self
-            webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-            webView.load(request)
-            self.view.addSubview(webView)
-            self.webView = webView
-
-            let activityIndicatorView = UIActivityIndicatorView()
-            activityIndicatorView.center = self.view.center
-            activityIndicatorView.color = NCAppBranding.brandColor()
-            activityIndicatorView.startAnimating()
-            self.view.addSubview(activityIndicatorView)
-            self.activityIndicatorView = activityIndicatorView
-        }
+        let activityIndicatorView = UIActivityIndicatorView()
+        activityIndicatorView.center = view.center
+        activityIndicatorView.color = NCAppBranding.brandColor()
+        view.addSubview(activityIndicatorView)
+        self.activityIndicatorView = activityIndicatorView
+        activityIndicatorView.startAnimating()
+        webView.load(request)
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -109,12 +96,13 @@ class AuthenticationViewController: UIViewController, WKNavigationDelegate {
             decisionHandler(.cancel)
 
             guard !didFinishAuthentication, navigationAction.targetFrame?.isMainFrame == true,
-                  let credentials = NCAuthorizationLink.loginCredentials(from: url) else {
+                  let credentials = NCAuthorizationLink.loginCredentials(from: url),
+                  credentials.server == NCAuthorizationLink.normalizedServerURL(serverUrl) else {
                 return
             }
 
             didFinishAuthentication = true
-            NCSettingsController.sharedInstance().addNewAccount(forUser: credentials.user, withToken: credentials.token, inServer: serverUrl)
+            NCSettingsController.sharedInstance().addNewAccount(forUser: credentials.user, withToken: credentials.token, inServer: credentials.server)
             delegate?.authenticationViewControllerDidFinish(self)
             return
         }
@@ -140,15 +128,56 @@ class AuthenticationViewController: UIViewController, WKNavigationDelegate {
         // Set a different accessibility identifier, to correctly determine if the webview is interactive or not
         webView.accessibilityIdentifier = "nonInteractiveWebLoginView"
 
-        // Disable user interaction to prevent any unwanted zooming while the navigation is ongoing
-        webView.isUserInteractionEnabled = false
+        // Keep the page usable if a redirect or a resource load fails.
+        webView.isUserInteractionEnabled = true
 
         activityIndicatorView?.stopAnimating()
-        activityIndicatorView?.removeFromSuperview()
+        activityIndicatorView?.isHidden = true
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         webView.isUserInteractionEnabled = true
         webView.accessibilityIdentifier = "interactiveWebLoginView"
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        handleNavigationError(error)
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        handleNavigationError(error)
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        webView.reload()
+    }
+
+    private func handleNavigationError(_ error: Error) {
+        webView?.isUserInteractionEnabled = true
+        activityIndicatorView?.stopAnimating()
+        guard !didFinishAuthentication, (error as NSError).code != NSURLErrorCancelled else { return }
+        showAuthenticationError(error.localizedDescription)
+    }
+
+    private func showAuthenticationError(_ message: String) {
+        guard presentedViewController == nil else { return }
+        let alert = UIAlertController(
+            title: NSLocalizedString("Could not log in", comment: ""),
+            message: message,
+            preferredStyle: .alert)
+        if webView != nil {
+            alert.addAction(UIAlertAction(title: NSLocalizedString("Retry", comment: ""), style: .default) { [weak self] _ in
+                guard let self, let url = NCAuthorizationLink.loginFlowURL(server: self.serverUrl, user: self.user) else { return }
+                var request = URLRequest(url: url)
+                request.setValue("true", forHTTPHeaderField: "OCS-APIRequest")
+                self.activityIndicatorView?.isHidden = false
+                self.activityIndicatorView?.startAnimating()
+                self.webView?.load(request)
+            })
+        }
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel) { [weak self] _ in
+            self?.dismiss(animated: true)
+        })
+        present(alert, animated: true)
     }
 }
