@@ -21,7 +21,7 @@
 
 ## GitHub Actions IPA
 
-Workflow `.github/workflows/decodersecure-ipa.yml` запускается на `macos-15` с Xcode 26.5:
+Workflow `.github/workflows/decodersecure-ipa.yml` запускается на `macos-latest` с Xcode 26.5:
 
 - выполняет `pod install`;
 - архивирует схему `NextcloudTalk` для физического устройства;
