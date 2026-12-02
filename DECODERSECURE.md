@@ -19,6 +19,19 @@
 
 Сборка и тесты здесь не выполнялись: текущий хост Windows не содержит Xcode, CocoaPods и Simulator.
 
+## GitHub Actions IPA
+
+Workflow `.github/workflows/decodersecure-ipa.yml` запускается на `macos-26` с Xcode 26.5:
+
+- выполняет `pod install`;
+- архивирует схему `NextcloudTalk` для физического устройства;
+- упаковывает `Payload/NextcloudTalk.app` в `DecoderSecure-unsigned.ipa`;
+- публикует artifact `DecoderSecure-unsigned-ipa`.
+
+Запуск: вкладка **Actions → Build DecoderSecure IPA → Run workflow**. Повторный запуск также происходит при изменениях приложения в `main`.
+
+IPA не подписан Apple provisioning profile. Перед установкой на устройство его необходимо переподписать своим сертификатом и профилем, например через Xcode, `ios-deploy` или сторонний signing service.
+
 ## Universal Link
 
 Custom scheme `decodersecure://authorize` работает без Team ID.
