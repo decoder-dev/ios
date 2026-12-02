@@ -4,7 +4,7 @@
 
 - Репозиторий: `nextcloud/talk-ios`, именно Talk, а не Nextcloud Files.
 - Сервер предустановлен и не редактируется: `https://202.49.176.64.sslip.io`.
-- Бренд, цвет, логотип и иконка заменены на DecoderSecure.
+- Бренд, цвет, логотип и иконка заменены на DecoderSecure; приложение использует тёмную тему с контрастными пустыми состояниями.
 - Bundle ID приложения: `com.decoder.Talk`; App Group: `group.com.decoder.Talk`.
 - Схема приложения: `decodersecure://`; Login Flow callback: `nc://` (стандарт Nextcloud) и `decodersecure://`.
 - Добавлены `decodersecure://authorize` и Universal Link `https://202.49.176.64.sslip.io/login?platform=ios`.

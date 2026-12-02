@@ -46,7 +46,7 @@ class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateD
         super.viewDidLoad()
 
         // Login view background color
-        view.backgroundColor = NCAppBranding.brandColor()
+        view.backgroundColor = NCUtils.colorFromHexString("#07111F")
 
         // App logo
         self.appLogoImageView.image = UIImage(named: "loginLogo")
