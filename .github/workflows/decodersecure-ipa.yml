@@ -6,7 +6,7 @@ name: Build DecoderSecure IPA
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [master]
     paths:
       - '.github/workflows/decodersecure-ipa.yml'
       - 'Podfile'

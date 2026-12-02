@@ -28,7 +28,7 @@ Workflow `.github/workflows/decodersecure-ipa.yml` запускается на `
 - упаковывает `Payload/NextcloudTalk.app` в `DecoderSecure-unsigned.ipa`;
 - публикует artifact `DecoderSecure-unsigned-ipa`.
 
-Запуск: вкладка **Actions → Build DecoderSecure IPA → Run workflow**. Повторный запуск также происходит при изменениях приложения в `main`.
+Запуск: вкладка **Actions → Build DecoderSecure IPA → Run workflow**. Повторный запуск также происходит при изменениях приложения в `master`.
 
 IPA не подписан Apple provisioning profile. Перед установкой на устройство его необходимо переподписать своим сертификатом и профилем, например через Xcode, `ios-deploy` или сторонний signing service.
 
