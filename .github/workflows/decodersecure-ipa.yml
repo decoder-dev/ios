@@ -23,7 +23,7 @@ permissions:
 jobs:
   ipa:
     name: Archive and package unsigned IPA
-    runs-on: macos-latest
+    runs-on: macos-15
 
     steps:
       - name: Checkout app
@@ -44,10 +44,10 @@ jobs:
         with:
           version: latest
 
-      - name: Setup Xcode 26.5
+      - name: Setup Xcode 26.3
         uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
-          xcode-version: '26.5'
+          xcode-version: '26.3'
 
       - name: Install dependencies
         run: pod install
