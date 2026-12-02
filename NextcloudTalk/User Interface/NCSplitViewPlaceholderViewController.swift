@@ -16,7 +16,8 @@ import UIKit
 
         titleLabel.text = NSLocalizedString("Join a conversation or start a new one", comment: "")
         subtitleLabel.text = NSLocalizedString("Say hi to your friends and colleagues!", comment: "")
-        logoImage.image = UIImage(named: "app-logo-callkit")?.withTintColor(UIColor.systemGray)
+        logoImage.image = UIImage(named: "loginLogo")
+        logoImage.contentMode = .scaleAspectFit
 
         adjustTheming()
 

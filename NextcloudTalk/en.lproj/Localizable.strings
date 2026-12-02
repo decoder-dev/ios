@@ -2980,3 +2980,11 @@
 /* No comment provided by engineer. */
 "↓ New messages" = "↓ New messages";
 
+
+
+/* Chat list title and empty-state actions. */
+"Chats" = "Chats";
+"Search chats" = "Search chats";
+"Start chat" = "Start chat";
+"Start a new chat" = "Start a new chat";
+"No connection. Check your network and try again." = "No connection. Check your network and try again.";

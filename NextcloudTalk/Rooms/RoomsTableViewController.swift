@@ -96,6 +96,13 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         resultTableViewController = RoomSearchTableViewController(style: .insetGrouped)
         searchController = UISearchController(searchResultsController: resultTableViewController)
         searchController.searchResultsUpdater = self
+        searchController.obscuresBackgroundDuringPresentation = false
+        searchController.hidesNavigationBarDuringPresentation = true
+        searchController.searchBar.placeholder = NSLocalizedString("Search chats", comment: "")
+        searchController.searchBar.returnKeyType = .search
+        searchController.searchBar.autocapitalizationType = .none
+        searchController.searchBar.showsCancelButton = true
+        searchController.searchBar.enablesReturnKeyAutomatically = false
         searchController.searchBar.sizeToFit()
 
         setupNavigationBar()
@@ -112,6 +119,9 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         roomsBackgroundView.placeholderView.isHidden = true
         roomsBackgroundView.loadingView.startAnimating()
         self.tableView.backgroundView = roomsBackgroundView
+        roomsBackgroundView.onStartChat = { [weak self] in
+            self?.presentNewRoomViewController()
+        }
 
         // Unread mentions bottom indicator
         unreadMentionsBottomButton = UIButton(frame: CGRect(x: 0, y: 0, width: 126, height: 28))
@@ -228,12 +238,11 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
     }
 
     private func setNavigationLogoButton() {
-        let logoImageView = UIImageView(image: NCAppBranding.navigationLogoImage())
-        if !customNavigationLogo.boolValue {
-            logoImageView.tintColor = .label
-        }
-        self.navigationItem.titleView = logoImageView
-        self.navigationItem.titleView?.accessibilityLabel = talkAppName
+        // The branded logo belongs to onboarding and settings, not the working chat list.
+        navigationItem.titleView = nil
+        navigationItem.title = NSLocalizedString("Chats", comment: "")
+        navigationItem.largeTitleDisplayMode = .never
+        navigationItem.titleView?.accessibilityLabel = NSLocalizedString("Chats", comment: "")
     }
 
     private func configureRightBarButtonItems() {
@@ -249,14 +258,14 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
             rightItems.append(newConversationButton)
         }
 
-        // Filter and sort button (only when not already in the iOS 26 toolbar menu)
-        if !hasFilterAndSortMenuInToolbar() {
+        // Filters are useful only when the list contains rooms or a filter is active.
+        if !hasFilterAndSortMenuInToolbar(), (!rooms.isEmpty || activeFilter != .all) {
             let filterButton = UIBarButtonItem(image: nil, menu: getFilterAndSortMenu())
             filterButton.image = UIImage(systemName: (activeFilter != .all) ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
             filterButton.accessibilityLabel = NSLocalizedString("Filter and sort conversations", comment: "")
             self.filterButton = filterButton
             rightItems.append(filterButton)
-        } else {
+        } else if !rooms.isEmpty || activeFilter != .all {
             configureFilterButtonInToolbar()
         }
 
@@ -1237,6 +1246,11 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         roomsBackgroundView.loadingView.stopAnimating()
         roomsBackgroundView.loadingView.isHidden = true
 
+        if roomsBackgroundView.isErrorState {
+            roomsBackgroundView.showError(message: NSLocalizedString("No connection. Check your network and try again.", comment: ""))
+            return
+        }
+
         roomsBackgroundView.setImage(filterPlaceholderImage(activeFilter))
 
         // The attribute filter takes precedence, since removing it can be enough to get a non-empty list
@@ -1247,6 +1261,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         }
 
         roomsBackgroundView.placeholderView.isHidden = !rooms.isEmpty
+        configureRightBarButtonItems()
     }
 
     private func adaptInterface(forAppState appState: AppState) {
@@ -1288,10 +1303,14 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
 
     private func setOfflineAppearance() {
         newConversationButton?.isEnabled = false
+        roomsBackgroundView.showError(message: NSLocalizedString("No connection. Check your network and try again.", comment: ""))
+        configureRightBarButtonItems()
     }
 
     private func setOnlineAppearance() {
         newConversationButton?.isEnabled = true
+        roomsBackgroundView.isErrorState = false
+        updatePlaceholderView()
     }
 
     // MARK: - UIScrollViewDelegate Methods

@@ -31,10 +31,10 @@
                     <rect key="frame" x="16" y="40" width="318" height="290"/>
                     <subviews>
                         <imageView userInteractionEnabled="NO" contentMode="scaleToFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="chat-placeholder" translatesAutoresizingMaskIntoConstraints="NO" id="VTo-Dp-QXn">
-                            <rect key="frame" x="95" y="17" width="128" height="128"/>
+                            <rect key="frame" x="119" y="17" width="80" height="80"/>
                             <constraints>
-                                <constraint firstAttribute="height" constant="128" id="HMf-1J-e5D"/>
-                                <constraint firstAttribute="width" constant="128" id="ert-mq-fmE"/>
+                                <constraint firstAttribute="height" constant="80" id="HMf-1J-e5D"/>
+                                <constraint firstAttribute="width" constant="80" id="ert-mq-fmE"/>
                             </constraints>
                         </imageView>
                         <textView clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" editable="NO" text="No messages yet, start the conversation!" textAlignment="center" translatesAutoresizingMaskIntoConstraints="NO" id="pmx-ec-gNw">
