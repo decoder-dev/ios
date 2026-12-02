@@ -20,6 +20,7 @@ class AuthenticationViewController: UIViewController, WKNavigationDelegate {
 
     private var webView: WKWebView?
     private var activityIndicatorView: UIActivityIndicatorView?
+    private var didFinishAuthentication = false
 
     init(serverUrl: String) {
         self.serverUrl = serverUrl
@@ -104,26 +105,17 @@ class AuthenticationViewController: UIViewController, WKNavigationDelegate {
             return
         }
 
-        // Nextcloud Login Flow v1 returns nc:// by default; DecoderSecure is also accepted.
-        if url.scheme == "nc" || url.scheme == "decodersecure" {
-            var user: String?
-            var token: String?
-            let userPrefix = "user:"
-            let passPrefix = "password:"
+        if url.scheme == "nc" || url.scheme == NCAuthorizationLink.scheme {
+            decisionHandler(.cancel)
 
-            for component in url.absoluteString.components(separatedBy: "&") {
-                if component.hasPrefix(userPrefix) {
-                    user = component.dropFirst(userPrefix.count).replacingOccurrences(of: "+", with: " ").removingPercentEncoding
-                }
-
-                if component.hasPrefix(passPrefix) {
-                    token = component.dropFirst(passPrefix.count).replacingOccurrences(of: "+", with: " ").removingPercentEncoding
-                }
+            guard !didFinishAuthentication, navigationAction.targetFrame?.isMainFrame == true,
+                  let credentials = NCAuthorizationLink.loginCredentials(from: url) else {
+                return
             }
 
-            NCSettingsController.sharedInstance().addNewAccount(forUser: user ?? "", withToken: token ?? "", inServer: serverUrl)
-            self.delegate?.authenticationViewControllerDidFinish(self)
-            decisionHandler(.cancel)
+            didFinishAuthentication = true
+            NCSettingsController.sharedInstance().addNewAccount(forUser: credentials.user, withToken: credentials.token, inServer: serverUrl)
+            delegate?.authenticationViewControllerDidFinish(self)
             return
         }
 
