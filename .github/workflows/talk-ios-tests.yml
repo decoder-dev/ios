@@ -106,36 +106,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Test with stable23 as well to find regressions in older versions
+        # Match the DecoderSecure production server version.
         configs: [
-          {
-            serverbranch: 'stable23',
-            talkbranch: 'stable23',
-            notificationsbranch: 'stable23',
-            phpversion: '8.0'
-          },
-          {
-            serverbranch: 'stable33',
-            talkbranch: 'stable33',
-            notificationsbranch: 'stable33',
-            phpversion: '8.3'
-          },
-          {
-            serverbranch: 'stable34',
-            talkbranch: 'stable34',
-            notificationsbranch: 'stable34',
-            phpversion: '8.3'
-          },
           {
             serverbranch: 'stable35',
             talkbranch: 'stable35',
             notificationsbranch: 'stable35',
-            phpversion: '8.3'
-          },          
-          {
-            serverbranch: 'master',
-            talkbranch: 'main',
-            notificationsbranch: 'master',
             phpversion: '8.3'
           }
         ]
@@ -297,7 +273,7 @@ jobs:
   summary:
     permissions:
       contents: none
-    runs-on: ubuntu-latest-low
+    runs-on: ubuntu-latest
     needs: [test]
 
     if: always()
