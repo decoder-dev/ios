@@ -109,7 +109,8 @@ class DiagnosticsTableViewController: UITableViewController {
     init(withAccount account: TalkAccount) {
         self.account = account
 
-        self.serverCapabilities = NCDatabaseManager.sharedInstance().serverCapabilities(forAccountId: account.accountId)!
+        // Capabilities may not have been downloaded yet on a fresh account.
+        self.serverCapabilities = NCDatabaseManager.sharedInstance().serverCapabilities(forAccountId: account.accountId) ?? ServerCapabilities()
         self.signalingConfiguration = NCSettingsController.sharedInstance().signalingConfiguration(forAccountId: account.accountId)
         self.externalSignalingController = NCSettingsController.sharedInstance().externalSignalingController(forAccountId: account.accountId)
         self.signalingVersion = NCAPIVersion(forType: .signaling, withAccount: account).rawValue
