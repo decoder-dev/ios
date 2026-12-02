@@ -25,11 +25,11 @@ permissions:
 
 env:
   WORKSPACE: NextcloudTalk.xcworkspace
-  DESTINATION: platform=iOS Simulator,name=iPhone 17,OS=26.5
+  DESTINATION: platform=iOS Simulator,name=iPhone 17,OS=26.2
   SIMULATOR_MODEL: iPhone 17
-  SIMULATOR_VERSION: "26.5"
+  SIMULATOR_VERSION: "26.2"
   SCHEME: NextcloudTalk
-  XCODE_VERSION: "26.5"
+  XCODE_VERSION: "26.3"
   # https://docs.nextcloud.com/server/stable/admin_manual/installation/source_installation.html#prerequisites-for-manual-installation
   # pgsql is not needed, the test server uses sqlite
   PHP_EXTENSIONS: apcu, bz2, ctype, curl, dom, fileinfo, gd, iconv, intl, json, libxml, mbstring, openssl, pcntl, posix, session, simplexml, xmlreader, xmlwriter, zip, zlib
@@ -37,7 +37,7 @@ env:
 jobs:
   build:
     name: Build
-    runs-on: macos-26
+    runs-on: macos-15
 
     steps:
       # Workaround for eliminating iOS 17 simulators stalling issue
@@ -100,7 +100,7 @@ jobs:
 
   test:
     name: Test
-    runs-on: macos-26
+    runs-on: macos-15
     needs: [build]
 
     strategy:
