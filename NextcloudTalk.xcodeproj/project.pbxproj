@@ -502,6 +502,7 @@
 			membershipExceptions = (
 				Common/TestConstants.swift,
 				UI/UICallTest.swift,
+				UI/UIDecoderSecureTest.swift,
 				UI/UILoginTest.swift,
 				UI/UIRoomTest.swift,
 				UI/UITestCase.swift,
@@ -516,6 +517,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				UI/UICallTest.swift,
+				UI/UIDecoderSecureTest.swift,
 				UI/UILoginTest.swift,
 				UI/UIRoomTest.swift,
 				UI/UITestCase.swift,
