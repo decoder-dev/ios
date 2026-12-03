@@ -285,6 +285,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
             }
         }
 
+        newConversationButton?.isEnabled = NCConnectionController.shared.connectionState != .disconnected
         self.navigationItem.rightBarButtonItems = rightItems
     }
 
@@ -296,6 +297,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
     }
 
     @objc private func presentNewRoomViewController() {
+        guard NCConnectionController.shared.connectionState != .disconnected else { return }
         let activeAccount = NCDatabaseManager.sharedInstance().activeAccount()
         let newRoomVC = NewRoomTableViewController(account: activeAccount)
         let navigationController = NCNavigationController(rootViewController: newRoomVC)
@@ -1260,6 +1262,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
             roomsBackgroundView.placeholderTextView.text = filterPlaceholderText(activeFilter)
         }
 
+        roomsBackgroundView.setStartChatButtonVisible(rooms.isEmpty && activeFilter == .all && activeConversationTagFilter() == nil)
         roomsBackgroundView.placeholderView.isHidden = !rooms.isEmpty
         configureRightBarButtonItems()
     }

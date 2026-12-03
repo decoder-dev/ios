@@ -54,11 +54,16 @@ import UIKit
         actionButton.translatesAutoresizingMaskIntoConstraints = false
         placeholderView.addSubview(actionButton)
 
-        // The XIB predates the action button. Release the text view's bottom
-        // constraint so the button can participate in the same vertical layout.
-        for constraint in placeholderView.constraints where constraint.identifier == "8lK-bu-TwT" {
-            constraint.isActive = false
+        // The XIB predates the action button. Remove its fixed text height and
+        // bottom pinning by anchors; XIB object IDs are not constraint identifiers.
+        let obsoleteTextConstraints = placeholderView.constraints.filter { constraint in
+            let involvesText = (constraint.firstItem as? UIView) === placeholderTextView ||
+                (constraint.secondItem as? UIView) === placeholderTextView
+            return involvesText && (constraint.firstAttribute == .height ||
+                constraint.firstAttribute == .bottom || constraint.secondAttribute == .bottom)
         }
+        NSLayoutConstraint.deactivate(obsoleteTextConstraints)
+        placeholderTextView.isScrollEnabled = false
 
         NSLayoutConstraint.activate([
             actionButton.topAnchor.constraint(equalTo: placeholderTextView.bottomAnchor, constant: 16),
@@ -76,6 +81,10 @@ import UIKit
         self.placeholderImage.tintColor = NCAppBranding.placeholderColor()
     }
 
+    func setStartChatButtonVisible(_ visible: Bool) {
+        actionButton.isHidden = !visible
+    }
+
     func showError(message: String) {
         isErrorState = true
         loadingView.stopAnimating()
@@ -83,7 +92,7 @@ import UIKit
         setImage(UIImage(systemName: "wifi.exclamationmark"))
         placeholderTextView.text = message
         placeholderView.isHidden = false
-        actionButton.isHidden = true
+        setStartChatButtonVisible(false)
     }
 
     @objc private func startChatTapped() {
