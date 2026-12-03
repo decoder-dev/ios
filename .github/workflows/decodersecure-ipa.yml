@@ -10,6 +10,7 @@ on:
     paths:
       - '.github/workflows/decodersecure-ipa.yml'
       - 'Podfile'
+      - 'Scripts/validate_brand_assets.py'
       - 'NextcloudTalk.xcodeproj/**'
       - 'NextcloudTalk/**'
 
@@ -52,10 +53,15 @@ jobs:
       - name: Install dependencies
         run: pod install
 
+      - name: Set up Python for asset validation
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+
       - name: Validate brand assets
         run: |
-          python3 -m pip install --quiet Pillow
-          python3 Scripts/validate_brand_assets.py
+          python -m pip install --quiet Pillow==12.2.0
+          python Scripts/validate_brand_assets.py
 
       - name: Archive DecoderSecure for iOS devices
         run: |

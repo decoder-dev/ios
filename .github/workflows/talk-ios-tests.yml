@@ -12,6 +12,7 @@ on:
       - NextcloudTalk.xcodeproj/**
       - NextcloudTalk/**
       - NextcloudTalkTests/**
+      - Scripts/validate_brand_assets.py
       - NotificationServiceExtension/**
       - ShareExtension/**
       - BroadcastUploadExtension/**
@@ -37,7 +38,7 @@ env:
 jobs:
   build:
     name: Build
-    runs-on: macos-15
+    runs-on: macos-26
 
     steps:
       # Workaround for eliminating iOS 17 simulators stalling issue
@@ -72,10 +73,15 @@ jobs:
       run: |
         pod install
 
+    - name: Set up Python for asset validation
+      uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+      with:
+        python-version: '3.12'
+
     - name: Validate brand assets
       run: |
-        python3 -m pip install --quiet Pillow
-        python3 Scripts/validate_brand_assets.py
+        python -m pip install --quiet Pillow==12.2.0
+        python Scripts/validate_brand_assets.py
 
     - name: Setup Xcode ${{ env.XCODE_VERSION }}
       uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
@@ -105,7 +111,7 @@ jobs:
 
   test:
     name: Test
-    runs-on: macos-15
+    runs-on: macos-26
     needs: [build]
 
     strategy:
