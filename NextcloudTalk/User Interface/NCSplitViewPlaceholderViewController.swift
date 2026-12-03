@@ -14,10 +14,16 @@ import UIKit
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        titleLabel.text = NSLocalizedString("Join a conversation or start a new one", comment: "")
-        subtitleLabel.text = NSLocalizedString("Say hi to your friends and colleagues!", comment: "")
-        logoImage.image = UIImage(named: "loginLogo")
+        titleLabel.text = talkAppName
+        subtitleLabel.text = NSLocalizedString("Join a conversation or start a new one", comment: "")
+        subtitleLabel.textAlignment = .center
+        logoImage.image = UIImage(named: "launchscreen")
         logoImage.contentMode = .scaleAspectFit
+        logoImage.layer.cornerRadius = 20
+        NSLayoutConstraint.activate([
+            logoImage.widthAnchor.constraint(equalToConstant: 96),
+            logoImage.heightAnchor.constraint(equalTo: logoImage.widthAnchor)
+        ])
 
         adjustTheming()
 

@@ -37,6 +37,7 @@ extern BOOL const customNavigationLogo;
 + (UIImage *)navigationLogoImage;
 + (UIColor *)placeholderColor;
 + (UIColor *)backgroundColor;
++ (UIColor *)surfaceColor;
 + (UIColor *)avatarPlaceholderColor;
 + (UIStatusBarStyle)statusBarStyleForBrandColor;
 + (UIStatusBarStyle)statusBarStyleForThemeColor;

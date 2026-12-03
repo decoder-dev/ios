@@ -53,7 +53,7 @@ class AuthenticationViewController: UIViewController, WKNavigationDelegate {
 
         let activityIndicatorView = UIActivityIndicatorView()
         activityIndicatorView.center = view.center
-        activityIndicatorView.color = NCAppBranding.brandColor()
+        activityIndicatorView.color = NCAppBranding.elementColor()
         view.addSubview(activityIndicatorView)
         self.activityIndicatorView = activityIndicatorView
         activityIndicatorView.startAnimating()

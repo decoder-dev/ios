@@ -205,7 +205,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
 
                 if activeFilter != .all {
                     filterBarButton.style = .prominent
-                    filterBarButton.tintColor = NCAppBranding.elementColor()
+                    filterBarButton.tintColor = NCAppBranding.brandColor()
                 }
 
                 self.setToolbarItems([
@@ -248,7 +248,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
             // Set a solid background in collapsed mode, as otherwise we have a weird color transition
             // when navigating back in light mode
             if self.splitViewController?.isCollapsed == true {
-                self.view.backgroundColor = .systemBackground
+                self.view.backgroundColor = NCAppBranding.backgroundColor()
             } else {
                 self.view.backgroundColor = .clear
             }
@@ -302,6 +302,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
                 // On iPhones we want to have a prominent glass button with non-filled icon
                 newConversationButton?.image = UIImage(systemName: "plus")
                 newConversationButton?.style = .prominent
+                newConversationButton?.tintColor = NCAppBranding.brandColor()
             }
         }
 
@@ -1090,7 +1091,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
 
     private func filterPlaceholderImage(_ filter: RoomsFilter) -> UIImage? {
         if filter == .all {
-            return UIImage(named: "conversations-placeholder")
+            return UIImage(systemName: "bubble.left.and.bubble.right", withConfiguration: UIImage.SymbolConfiguration(weight: .light))
         }
 
         return filterImage(filter)
@@ -1321,6 +1322,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
 
         roomsBackgroundView.isErrorState = false
         roomsBackgroundView.setImage(filterPlaceholderImage(activeFilter))
+        roomsBackgroundView.placeholderImage.tintColor = NCAppBranding.elementColor()
 
         // The attribute filter takes precedence, since removing it can be enough to get a non-empty list
         if activeFilter == .all, activeConversationTagFilter() != nil {
