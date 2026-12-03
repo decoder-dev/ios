@@ -30,23 +30,18 @@ extension XCTestCase {
     @discardableResult
     func waitForEitherElementToExist(_ elementA: XCUIElement, _ elementB: XCUIElement, _ timeout: TimeInterval) -> XCUIElement {
         let startTime = NSDate.timeIntervalSinceReferenceDate
-        while !(elementA.exists && elementA.isHittable) && !(elementB.exists && elementB.isHittable) { // while neither element exists
-            if NSDate.timeIntervalSinceReferenceDate - startTime > timeout {
-                XCTFail("Timed out waiting for either element to exist.")
-                break
+        while NSDate.timeIntervalSinceReferenceDate - startTime <= timeout {
+            if elementA.exists && elementA.isHittable {
+                return elementA
+            }
+            if elementB.exists && elementB.isHittable {
+                return elementB
             }
             usleep(200_000)
         }
 
-        if elementA.exists {
-            return elementA
-        }
-
-        if !elementB.exists {
-            XCTFail("Unknown failure while waiting for either element to exist.")
-        }
-
-        return elementB
+        XCTFail("Timed out waiting for either element to become hittable.")
+        return elementA
     }
 
     @discardableResult

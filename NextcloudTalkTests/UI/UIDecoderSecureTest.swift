@@ -12,8 +12,10 @@ final class UIDecoderSecureTest: UITestCase {
         let app = launchAndLogin()
 
         assertEmptyStateIsUsable(in: app)
+        attachScreenshot("Empty conversations", in: app)
         waitForReady(object: app.buttons["Start a new chat"]).tap()
         XCTAssert(app.navigationBars["New conversation"].waitForExistence(timeout: TestConstants.timeoutShort))
+        attachScreenshot("New conversation", in: app)
         waitForReady(object: app.buttons["Cancel"]).tap()
         XCTAssert(app.buttons["Start a new chat"].waitForExistence(timeout: TestConstants.timeoutShort))
     }
@@ -29,6 +31,7 @@ final class UIDecoderSecureTest: UITestCase {
         waitForReady(object: app.buttons["LoadedProfileButton"], timeout: TestConstants.timeoutLong)
 
         assertEmptyStateIsUsable(in: app)
+        attachScreenshot("Empty conversations with accessibility text size", in: app)
     }
 
     func testConversationSearch() throws {
@@ -43,6 +46,7 @@ final class UIDecoderSecureTest: UITestCase {
 
         XCTAssert(app.tables.cells.staticTexts[matchingRoom.name].waitForExistence(timeout: TestConstants.timeoutLong))
         XCTAssertFalse(app.tables.cells.staticTexts[hiddenRoom.name].exists)
+        attachScreenshot("Conversation search", in: app)
 
         let closeButton = app.buttons["close"]
         if closeButton.exists {
@@ -64,10 +68,18 @@ final class UIDecoderSecureTest: UITestCase {
         let reachableRow = app.staticTexts["Reachable?"]
         app.scrollTo(reachableRow)
         XCTAssert(reachableRow.waitForExistence(timeout: TestConstants.timeoutLong))
+        attachScreenshot("Diagnostics", in: app)
 
         waitForReady(object: app.navigationBars["Diagnostics"].buttons["Settings"]).tap()
         waitForReady(object: app.navigationBars["Settings"].buttons["Cancel"]).tap()
         XCTAssert(app.buttons["LoadedProfileButton"].waitForExistence(timeout: TestConstants.timeoutShort))
+    }
+
+    private func attachScreenshot(_ name: String, in app: XCUIApplication) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     private func removeAllRooms() throws {
