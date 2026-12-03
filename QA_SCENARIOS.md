@@ -2,7 +2,7 @@
 
 ## Окружение
 
-- Симулятор GitHub Actions: iPhone 17, iOS 26.2, Xcode 26.3, macOS 26.
+- Симулятор GitHub Actions: iPhone 17, iOS 26.2, Xcode 26.3, macOS 15 (Intel).
 - Тестовый сервер: Nextcloud stable35, Talk stable35, Notifications stable35, PHP 8.3, SQLite.
 - Приложение запускается с `-TestEnvironment`; используется изолированный тестовый аккаунт `admin`.
 - Полный прогон: unit + integration + XCUITest, три итерации с повтором нестабильных тестов.
