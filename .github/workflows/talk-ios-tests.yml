@@ -38,7 +38,7 @@ env:
 jobs:
   build:
     name: Build
-    runs-on: macos-15
+    runs-on: macos-26
 
     steps:
       # Workaround for eliminating iOS 17 simulators stalling issue
@@ -55,6 +55,7 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
+        ref: 5d64551ed2e72886bb27147a8a7f1a943e048c9d
         submodules: true
 
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -116,7 +117,7 @@ jobs:
 
   test:
     name: Test
-    runs-on: macos-15
+    runs-on: macos-26
     needs: [build]
 
     strategy:
@@ -147,6 +148,7 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
+        ref: 5d64551ed2e72886bb27147a8a7f1a943e048c9d
         submodules: true
 
     - name: Setup PHP extension cache environment
