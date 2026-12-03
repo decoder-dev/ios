@@ -14,11 +14,11 @@ final class UIDecoderSecureTest: UITestCase {
 
         assertEmptyStateIsUsable(in: app)
         attachScreenshot("Empty conversations", in: app)
-        waitForReady(object: app.buttons["Start a new chat"]).tap()
+        waitForReady(object: app.buttons["EmptyConversationsStartChat"]).tap()
         XCTAssert(app.navigationBars["New conversation"].waitForExistence(timeout: TestConstants.timeoutShort))
         attachScreenshot("New conversation", in: app)
         waitForReady(object: app.buttons["Cancel"]).tap()
-        XCTAssert(app.buttons["Start a new chat"].waitForExistence(timeout: TestConstants.timeoutShort))
+        XCTAssert(app.buttons["EmptyConversationsStartChat"].waitForExistence(timeout: TestConstants.timeoutShort))
     }
 
     func testEmptyStateWithAccessibilityTextSize() {
@@ -79,10 +79,14 @@ final class UIDecoderSecureTest: UITestCase {
         let emptyText = app.descendants(matching: .any).labelContains("You are not part of any conversation")
         XCTAssert(emptyText.waitForExistence(timeout: TestConstants.timeoutLong), file: file, line: line)
 
-        let startButton = app.buttons["Start a new chat"]
+        let startButton = app.buttons["EmptyConversationsStartChat"]
         XCTAssert(startButton.waitForExistence(timeout: TestConstants.timeoutShort), file: file, line: line)
         XCTAssert(startButton.isHittable, file: file, line: line)
         XCTAssertGreaterThanOrEqual(startButton.frame.height, 44, file: file, line: line)
         XCTAssert(app.windows.firstMatch.frame.contains(startButton.frame), file: file, line: line)
+        let searchField = app.searchFields.firstMatch
+        if searchField.exists && searchField.isHittable {
+            XCTAssertFalse(startButton.frame.intersects(searchField.frame), "Start chat overlaps search", file: file, line: line)
+        }
     }
 }

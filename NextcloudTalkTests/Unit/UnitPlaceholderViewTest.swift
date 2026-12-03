@@ -37,4 +37,23 @@ final class UnitPlaceholderViewTest: XCTestCase {
         view.setStartChatButtonVisible(true)
         XCTAssertFalse(button.isHidden)
     }
+
+    func testCenteredActionStaysAboveBottomControls() throws {
+        let view = PlaceholderView(frame: CGRect(x: 0, y: 0, width: 390, height: 550))
+        view.centerContentInSafeArea()
+        view.placeholderTextView.text = "You are not part of any conversation"
+        view.setStartChatButtonVisible(true)
+        let button = try XCTUnwrap(view.placeholderView.subviews.compactMap { $0 as? UIButton }.first)
+
+        view.layoutIfNeeded()
+        XCTAssertEqual(view.placeholderView.frame.midY, view.contentView.bounds.midY, accuracy: 1)
+
+        let obscuredHeight: CGFloat = 220
+        view.setBottomObstruction(obscuredHeight)
+        view.layoutIfNeeded()
+
+        let buttonFrame = button.convert(button.bounds, to: view.contentView)
+        XCTAssertLessThanOrEqual(buttonFrame.maxY, view.contentView.bounds.maxY - obscuredHeight - 15)
+        XCTAssertGreaterThanOrEqual(buttonFrame.height, 44)
+    }
 }

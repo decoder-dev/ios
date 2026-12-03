@@ -117,6 +117,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
 
         // Rooms placeholder view
         roomsBackgroundView = PlaceholderView()
+        roomsBackgroundView.centerContentInSafeArea()
         roomsBackgroundView.placeholderView.isHidden = true
         roomsBackgroundView.loadingView.startAnimating()
         self.tableView.backgroundView = roomsBackgroundView
@@ -214,6 +215,22 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
                 self.navigationController?.setToolbarHidden(false, animated: true)
             }
         }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard let roomsBackgroundView else { return }
+
+        guard #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .phone,
+              let navigationController, !navigationController.isToolbarHidden,
+              let toolbar = navigationController.toolbar, !toolbar.isHidden,
+              let window = roomsBackgroundView.window, toolbar.window === window else {
+            roomsBackgroundView.setBottomObstruction(0)
+            return
+        }
+
+        let toolbarTop = toolbar.convert(toolbar.bounds, to: roomsBackgroundView.contentView).minY
+        roomsBackgroundView.setBottomObstruction(roomsBackgroundView.contentView.safeAreaLayoutGuide.layoutFrame.maxY - toolbarTop)
     }
 
     private func setupNavigationBar() {
@@ -1053,7 +1070,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
     private func filterPlaceholderText(_ filter: RoomsFilter) -> String? {
         switch filter {
         case .all:
-            return NSLocalizedString("You are not part of any conversation. Press + to start a new one.", comment: "")
+            return NSLocalizedString("You are not part of any conversation", comment: "")
         case .unread:
             return NSLocalizedString("You have no unread messages.", comment: "")
         case .mentioned:

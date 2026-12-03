@@ -12,6 +12,8 @@ import UIKit
     @IBOutlet weak var placeholderImage: UIImageView!
     @IBOutlet weak var placeholderTextView: UITextView!
     @IBOutlet weak var loadingView: UIActivityIndicatorView!
+    @IBOutlet private var placeholderTopConstraint: NSLayoutConstraint!
+    @IBOutlet private var placeholderBottomConstraint: NSLayoutConstraint!
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -32,6 +34,9 @@ import UIKit
     var isErrorState = false
 
     private let actionButton = UIButton(type: .system)
+    private var actionButtonBottomConstraint: NSLayoutConstraint!
+    private var centeredTextBottomConstraint: NSLayoutConstraint?
+    private var centeredContentBottomLimit: NSLayoutConstraint?
 
     private func commonInit() {
         Bundle.main.loadNibNamed("PlaceholderView", owner: self, options: nil)
@@ -43,14 +48,20 @@ import UIKit
         placeholderTextView.textColor = .label
         placeholderTextView.adjustsFontForContentSizeCategory = true
 
-        actionButton.setTitle(NSLocalizedString("Start chat", comment: ""), for: .normal)
-        actionButton.setTitleColor(.white, for: .normal)
-        actionButton.backgroundColor = NCAppBranding.brandColor()
-        actionButton.layer.cornerRadius = 12
-        actionButton.titleLabel?.font = .preferredFont(forTextStyle: .headline)
+        var configuration = UIButton.Configuration.filled()
+        configuration.title = NSLocalizedString("Start chat", comment: "")
+        configuration.baseForegroundColor = .white
+        configuration.baseBackgroundColor = NCAppBranding.brandColor()
+        configuration.cornerStyle = .fixed
+        configuration.background.cornerRadius = 12
+        configuration.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 20, bottom: 12, trailing: 20)
+        configuration.titleLineBreakMode = .byWordWrapping
+        actionButton.configuration = configuration
         actionButton.titleLabel?.adjustsFontForContentSizeCategory = true
+        actionButton.accessibilityIdentifier = "EmptyConversationsStartChat"
         actionButton.accessibilityLabel = NSLocalizedString("Start a new chat", comment: "")
         actionButton.addTarget(self, action: #selector(startChatTapped), for: .touchUpInside)
+        actionButton.isHidden = true
         actionButton.translatesAutoresizingMaskIntoConstraints = false
         placeholderView.addSubview(actionButton)
 
@@ -66,14 +77,41 @@ import UIKit
         NSLayoutConstraint.deactivate(obsoleteTextConstraints)
         placeholderTextView.isScrollEnabled = false
 
+        actionButtonBottomConstraint = actionButton.bottomAnchor.constraint(equalTo: placeholderView.safeAreaLayoutGuide.bottomAnchor)
         NSLayoutConstraint.activate([
             actionButton.topAnchor.constraint(equalTo: placeholderTextView.bottomAnchor, constant: 16),
-            actionButton.bottomAnchor.constraint(equalTo: placeholderView.safeAreaLayoutGuide.bottomAnchor),
+            actionButtonBottomConstraint,
             actionButton.centerXAnchor.constraint(equalTo: placeholderView.centerXAnchor),
             actionButton.leadingAnchor.constraint(greaterThanOrEqualTo: placeholderView.leadingAnchor, constant: 24),
             actionButton.trailingAnchor.constraint(lessThanOrEqualTo: placeholderView.trailingAnchor, constant: -24),
-            actionButton.heightAnchor.constraint(equalToConstant: 46)
+            actionButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 46)
         ])
+    }
+
+    func centerContentInSafeArea() {
+        NSLayoutConstraint.deactivate([placeholderTopConstraint, placeholderBottomConstraint])
+
+        let safeArea = contentView.safeAreaLayoutGuide
+        let center = placeholderView.centerYAnchor.constraint(equalTo: safeArea.centerYAnchor)
+        center.priority = .defaultLow
+        let bottomLimit = placeholderView.bottomAnchor.constraint(lessThanOrEqualTo: safeArea.bottomAnchor, constant: -16)
+        centeredContentBottomLimit = bottomLimit
+        centeredTextBottomConstraint = placeholderTextView.bottomAnchor.constraint(equalTo: placeholderView.bottomAnchor)
+
+        NSLayoutConstraint.activate([
+            center,
+            placeholderView.topAnchor.constraint(greaterThanOrEqualTo: safeArea.topAnchor, constant: 16),
+            bottomLimit,
+            placeholderImage.topAnchor.constraint(equalTo: placeholderView.topAnchor)
+        ])
+        setStartChatButtonVisible(!actionButton.isHidden)
+    }
+
+    func setBottomObstruction(_ height: CGFloat) {
+        let bottomLimit = -16 - max(0, height)
+        if let centeredContentBottomLimit, centeredContentBottomLimit.constant != bottomLimit {
+            centeredContentBottomLimit.constant = bottomLimit
+        }
     }
 
     func setImage(_ image: UIImage?) {
@@ -84,6 +122,15 @@ import UIKit
 
     func setStartChatButtonVisible(_ visible: Bool) {
         actionButton.isHidden = !visible
+        guard let centeredTextBottomConstraint else { return }
+
+        if visible {
+            centeredTextBottomConstraint.isActive = false
+            actionButtonBottomConstraint.isActive = true
+        } else {
+            actionButtonBottomConstraint.isActive = false
+            centeredTextBottomConstraint.isActive = true
+        }
     }
 
     func showError(message: String) {
