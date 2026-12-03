@@ -101,8 +101,11 @@ class AuthenticationViewController: UIViewController, WKNavigationDelegate {
                 return
             }
 
+            guard NCSettingsController.sharedInstance().addNewAccount(forUser: credentials.user, withToken: credentials.token, inServer: credentials.server) else {
+                presentAccountStorageError()
+                return
+            }
             didFinishAuthentication = true
-            NCSettingsController.sharedInstance().addNewAccount(forUser: credentials.user, withToken: credentials.token, inServer: credentials.server)
             delegate?.authenticationViewControllerDidFinish(self)
             return
         }

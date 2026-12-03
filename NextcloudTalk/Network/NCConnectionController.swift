@@ -37,6 +37,8 @@ class NCConnectionController: NSObject {
 
     public var appState: AppState = .unknown
     public var connectionState: ConnectionState = .unknown
+    private(set) var accountSetupFailed = false
+    private var settingUpAccountId: String?
 
     override init() {
         super.init()
@@ -82,6 +84,8 @@ class NCConnectionController: NSObject {
         }
 
         if NCDatabaseManager.sharedInstance().numberOfAccounts() == 0 {
+            settingUpAccountId = nil
+            accountSetupFailed = false
             self.appState = .noServerProvided
             NCUserInterfaceController.sharedInstance().presentLoginViewController()
             self.notifyAppState()
@@ -90,36 +94,45 @@ class NCConnectionController: NSObject {
         }
 
         let activeAccount = NCDatabaseManager.sharedInstance().activeAccount()
-        let signalingConfig = NCSettingsController.sharedInstance().signalingConfiguration(forAccountId: activeAccount.accountId)
+        let accountId = activeAccount.accountId
+        guard settingUpAccountId != accountId else { return }
+        settingUpAccountId = nil
+        accountSetupFailed = false
+
+        guard NCKeyChainController.sharedInstance().token(forAccountId: accountId) != nil else {
+            self.appState = .missingUserProfile
+            accountSetupFailed = true
+            self.notifyAppState()
+            return
+        }
+
+        let signalingConfig = NCSettingsController.sharedInstance().signalingConfiguration(forAccountId: accountId)
 
         if activeAccount.user.isEmpty || activeAccount.userDisplayName.isEmpty {
             self.appState = .missingUserProfile
+            settingUpAccountId = accountId
+            self.notifyAppState()
 
-            NCSettingsController.sharedInstance().getUserProfile(forAccountId: activeAccount.accountId) { error in
-                if error != nil {
-                    self.notifyAppState()
-                } else {
-                    self.checkAppState()
-                }
+            NCSettingsController.sharedInstance().getUserProfile(forAccountId: accountId) { error in
+                self.finishAccountSetupStep(for: accountId, failed: error != nil)
             }
         } else if signalingConfig == nil {
             self.appState = .missingServerCapabilities
+            settingUpAccountId = accountId
+            self.notifyAppState()
 
-            NCSettingsController.sharedInstance().getCapabilitiesForAccountId(activeAccount.accountId) { error in
+            NCSettingsController.sharedInstance().getCapabilitiesForAccountId(accountId) { error in
+                guard self.settingUpAccountId == accountId else { return }
                 if error != nil {
-                    self.notifyAppState()
+                    self.finishAccountSetupStep(for: accountId, failed: true)
                     return
                 }
 
                 self.appState = .missingSignalingConfiguration
+                self.notifyAppState()
 
-                NCSettingsController.sharedInstance().updateSignalingConfiguration(forAccountId: activeAccount.accountId) { _, error in
-                    if error != nil {
-                        self.notifyAppState()
-                        return
-                    }
-
-                    self.checkAppState()
+                NCSettingsController.sharedInstance().updateSignalingConfiguration(forAccountId: accountId) { _, error in
+                    self.finishAccountSetupStep(for: accountId, failed: error != nil)
                 }
             }
         } else {
@@ -127,9 +140,21 @@ class NCConnectionController: NSObject {
             // We set the app as ready, so we don’t need to wait for this to complete.
             NCSettingsController.sharedInstance().getUserGroupsAndTeams(forAccountId: activeAccount.accountId)
             self.appState = .ready
+            self.notifyAppState()
         }
+    }
 
-        self.notifyAppState()
+    private func finishAccountSetupStep(for accountId: String, failed: Bool) {
+        guard settingUpAccountId == accountId else { return }
+        settingUpAccountId = nil
+        guard NCDatabaseManager.sharedInstance().activeAccount().accountId == accountId else { return }
+
+        if failed {
+            accountSetupFailed = true
+            self.notifyAppState()
+        } else {
+            self.checkAppState()
+        }
     }
 
 }

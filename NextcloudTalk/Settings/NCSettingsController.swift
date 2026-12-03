@@ -104,20 +104,26 @@ public class NCSettingsController: NSObject {
 
     // MARK: - User accounts
 
-    public func addNewAccount(forUser user: String, withToken token: String, inServer server: String) {
+    @discardableResult
+    public func addNewAccount(forUser user: String, withToken token: String, inServer server: String) -> Bool {
         let accountId = NCDatabaseManager.sharedInstance().accountId(forUser: user, inServer: server)
-        let account = NCDatabaseManager.sharedInstance().talkAccount(forAccountId: accountId)
+        guard NCKeyChainController.sharedInstance().setToken(token, forAccountId: accountId) else {
+            NCLog.log("Could not save the account token to the keychain")
+            return false
+        }
 
-        if account == nil {
+        if let account = NCDatabaseManager.sharedInstance().talkAccount(forAccountId: accountId) {
+            NCAPIController.sharedInstance().removeAPISessionManager(forAccount: account)
+            externalSignalingControllers.removeValue(forKey: accountId)?.disconnect()
+            signalingConfigurations.removeValue(forKey: accountId)
+            self.setActiveAccountWithAccountId(accountId)
+        } else {
             NCDatabaseManager.sharedInstance().createAccount(forUser: user, inServer: server)
             NCDatabaseManager.sharedInstance().setActiveAccountWithAccountId(accountId)
-            NCKeyChainController.sharedInstance().setToken(token, forAccountId: accountId)
             self.subscribeForPushNotifications(forAccountId: accountId, withCompletionBlock: nil)
             self.createAccountsFile()
-        } else {
-            self.setActiveAccountWithAccountId(accountId)
-            NotificationPresenter.shared().present(text: NSLocalizedString("Account already added", comment: ""), dismissAfterDelay: 4.0, includedStyle: .success)
         }
+        return true
     }
 
     public func setActiveAccountWithAccountId(_ accountId: String) {
@@ -329,9 +335,10 @@ public class NCSettingsController: NSObject {
         }
 
         NCAPIController.sharedInstance().getUserProfile(forAccount: account) { userProfile, error in
-            guard error == nil, let userProfile else {
+            guard error == nil, let userProfile,
+                  let userId = userProfile[UserProfileField.userId] as? String, !userId.isEmpty else {
                 NSLog("Error while getting the user profile")
-                block(error)
+                block(error ?? OcsError.genericError())
                 return
             }
 
@@ -343,10 +350,11 @@ public class NCSettingsController: NSObject {
                     return
                 }
 
-                managedActiveAccount.userId = (userProfile[UserProfileField.userId] as? String) ?? ""
+                managedActiveAccount.userId = userId
                 // "display-name" is returned by /cloud/user endpoint
                 // change to UserProfileField.displayName ("displayName") when using /cloud/users/{userId} endpoint
-                managedActiveAccount.userDisplayName = (userProfile["display-name"] as? String) ?? ""
+                let displayName = userProfile["display-name"] as? String
+                managedActiveAccount.userDisplayName = displayName.flatMap { $0.isEmpty ? nil : $0 } ?? userId
                 managedActiveAccount.userDisplayNameScope = (userProfile[UserProfileField.displayNameScope] as? String) ?? ""
                 managedActiveAccount.phone = (userProfile[UserProfileField.phone] as? String) ?? ""
                 managedActiveAccount.phoneScope = (userProfile[UserProfileField.phoneScope] as? String) ?? ""
@@ -549,7 +557,7 @@ public class NCSettingsController: NSObject {
         NCAPIController.sharedInstance().getServerCapabilities(forAccount: account) { serverCapabilities, error in
             guard error == nil, let serverCapabilities else {
                 NSLog("Error while getting server capabilities")
-                block?(error)
+                block?(error ?? OcsError.genericError())
                 return
             }
 

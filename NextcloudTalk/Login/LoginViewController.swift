@@ -357,7 +357,10 @@ class LoginViewController: UIViewController, UITextFieldDelegate, UIGestureRecog
     // MARK: - QRScannerViewControllerDelegate
 
     func qrScanner(_ scanner: QRScannerViewController, didScanNextcloudLogin serverURL: String, user: String, password: String) {
-        NCSettingsController.sharedInstance().addNewAccount(forUser: user, withToken: password, inServer: serverURL)
+        guard NCSettingsController.sharedInstance().addNewAccount(forUser: user, withToken: password, inServer: serverURL) else {
+            presentAccountStorageError()
+            return
+        }
         delegate?.loginViewControllerDidFinish()
     }
 
@@ -377,8 +380,20 @@ class LoginViewController: UIViewController, UITextFieldDelegate, UIGestureRecog
                 return
             }
 
-            NCSettingsController.sharedInstance().addNewAccount(forUser: user, withToken: permanentAppToken, inServer: serverURL)
-            self?.delegate?.loginViewControllerDidFinish()
+            guard let self else { return }
+            guard NCSettingsController.sharedInstance().addNewAccount(forUser: user, withToken: permanentAppToken, inServer: serverURL) else {
+                self.presentAccountStorageError()
+                return
+            }
+            self.delegate?.loginViewControllerDidFinish()
         }
+    }
+}
+
+extension UIViewController {
+    func presentAccountStorageError() {
+        let alert = UIAlertController(title: NSLocalizedString("Could not save the account", comment: ""), message: nil, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
+        present(alert, animated: true)
     }
 }

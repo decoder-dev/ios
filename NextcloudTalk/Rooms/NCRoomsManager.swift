@@ -157,14 +157,14 @@ class NCRoomsManager: NSObject, CallViewControllerDelegate {
             if let error {
                 NCLog.log("Could not update rooms. Error: \(error.localizedDescription)")
 
-                NotificationCenter.default.post(name: .NCRoomsManagerDidUpdateRooms, object: self, userInfo: ["error": error])
+                NotificationCenter.default.post(name: .NCRoomsManagerDidUpdateRooms, object: self, userInfo: ["accountId": activeAccount.accountId, "error": error])
                 completion?([], activeAccount, error)
 
                 return
             }
 
             guard let rooms else {
-                NotificationCenter.default.post(name: .NCRoomsManagerDidUpdateRooms, object: self)
+                NotificationCenter.default.post(name: .NCRoomsManagerDidUpdateRooms, object: self, userInfo: ["accountId": activeAccount.accountId])
                 completion?([], activeAccount, nil)
                 return
             }
@@ -179,7 +179,7 @@ class NCRoomsManager: NSObject, CallViewControllerDelegate {
             defer {
                 bgTask.stopBackgroundTask()
 
-                NotificationCenter.default.post(name: .NCRoomsManagerDidUpdateRooms, object: self)
+                NotificationCenter.default.post(name: .NCRoomsManagerDidUpdateRooms, object: self, userInfo: ["accountId": activeAccount.accountId])
                 completion?(roomsWithNewMessages, activeAccount, nil)
             }
 

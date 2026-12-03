@@ -23,13 +23,17 @@ class NCKeyChainController: NSObject {
     }
 
     private let keychain = UICKeyChainStore(service: bundleIdentifier, accessGroup: groupIdentifier)
+    private let appKeychain = UICKeyChainStore(service: bundleIdentifier)
 
-    func setToken(_ token: String, forAccountId accountId: String) {
-        keychain.setString(token, forKey: "\(NCKeyChainController.tokenKey)-\(accountId)")
+    func setToken(_ token: String, forAccountId accountId: String) -> Bool {
+        let key = "\(Self.tokenKey)-\(accountId)"
+        // Re-signed builds may lack the shared app-group entitlement. The app can still use its own keychain.
+        return keychain.setString(token, forKey: key) || appKeychain.setString(token, forKey: key)
     }
 
     func token(forAccountId accountId: String) -> String? {
-        return keychain.string(forKey: "\(NCKeyChainController.tokenKey)-\(accountId)")
+        let key = "\(Self.tokenKey)-\(accountId)"
+        return keychain.string(forKey: key) ?? appKeychain.string(forKey: key)
     }
 
     func setPushNotificationPublicKey(_ publicKey: Data, forAccountId accountId: String) {
@@ -88,6 +92,7 @@ class NCKeyChainController: NSObject {
 
     func removeAllItems() {
         UICKeyChainStore.removeAllItems(forService: bundleIdentifier, accessGroup: groupIdentifier)
+        appKeychain.removeAllItems()
     }
 
     private func sha512(_ string: String) -> String {

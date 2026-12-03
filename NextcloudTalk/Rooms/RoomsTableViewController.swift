@@ -41,6 +41,8 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
     private var resultTableViewController: RoomSearchTableViewController!
     private var unifiedSearchController: NCUnifiedSearchController?
     private var roomsBackgroundView: PlaceholderView!
+    private var roomListLoaded = false
+    private var roomListLoadFailed = false
     private var newConversationButton: UIBarButtonItem?
     private var filterButton: UIBarButtonItem?
     private var settingsButton: UIBarButtonItem!
@@ -303,7 +305,8 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
             }
         }
 
-        newConversationButton?.isEnabled = NCConnectionController.shared.connectionState != .disconnected
+        let connection = NCConnectionController.shared
+        newConversationButton?.isEnabled = connection.appState == .ready && connection.connectionState != .disconnected && !roomListLoadFailed
         self.navigationItem.rightBarButtonItems = rightItems
     }
 
@@ -315,7 +318,8 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
     }
 
     @objc private func presentNewRoomViewController() {
-        guard NCConnectionController.shared.connectionState != .disconnected else { return }
+        let connection = NCConnectionController.shared
+        guard connection.appState == .ready, connection.connectionState != .disconnected, !roomListLoadFailed else { return }
         let activeAccount = NCDatabaseManager.sharedInstance().activeAccount()
         let newRoomVC = NewRoomTableViewController(account: activeAccount)
         let navigationController = NCNavigationController(rootViewController: newRoomVC)
@@ -377,7 +381,10 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
     @objc private func appStateHasChanged(_ notification: Notification) {
         let appStateRaw = (notification.userInfo?["appState"] as? NSNumber)?.intValue ?? 0
         let appState = AppState(rawValue: appStateRaw) ?? .unknown
-        adaptInterface(forAppState: appState)
+        DispatchQueue.main.async {
+            guard NCConnectionController.shared.appState == appState else { return }
+            self.adaptInterface(forAppState: appState)
+        }
     }
 
     @objc private func connectionStateHasChanged(_ notification: Notification) {
@@ -392,6 +399,13 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
     }
 
     @objc private func roomsDidUpdate(_ notification: Notification) {
+        guard let accountId = notification.userInfo?["accountId"] as? String,
+              NCDatabaseManager.sharedInstance().activeAccount().accountId == accountId else { return }
+
+        roomListLoadFailed = notification.userInfo?["error"] != nil
+        if !roomListLoadFailed {
+            roomListLoaded = true
+        }
         if let error = notification.userInfo?["error"] as? OcsError {
             NSLog("Error while trying to get rooms: %@", error.description)
             if error.underlyingError.code == NSURLErrorServerCertificateUntrusted {
@@ -403,6 +417,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         }
 
         roomRefreshControl?.endRefreshing()
+        updatePlaceholderView()
     }
 
     @objc private func pendingInvitationsDidUpdate(_ notification: Notification) {
@@ -505,6 +520,8 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
 
     @objc private func activeAccountDidChange(_ notification: Notification) {
         DispatchQueue.main.async {
+            self.roomListLoaded = false
+            self.roomListLoadFailed = false
             self.activeFilter = .all
             self.activeTagFilterId = nil
             self.refreshRoomList()
@@ -563,6 +580,18 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
     }
 
     @objc private func refreshControlTarget() {
+        let connection = NCConnectionController.shared
+        if connection.appState != .ready {
+            roomRefreshControl?.endRefreshing()
+            let account = NCDatabaseManager.sharedInstance().activeAccount()
+            if !account.accountId.isEmpty, NCKeyChainController.sharedInstance().token(forAccountId: account.accountId) == nil {
+                NCUserInterfaceController.sharedInstance().presentLoginViewController(forServerURL: account.server, withUser: account.user)
+            } else {
+                connection.checkAppState()
+            }
+            return
+        }
+
         NCRoomsManager.shared.updateRoomsAndChats(updatingUserStatus: true, onlyLastModified: false, withCompletionBlock: nil)
 
         refreshConversationTags()
@@ -1263,14 +1292,34 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
     }
 
     private func updatePlaceholderView() {
+        let connection = NCConnectionController.shared
         roomsBackgroundView.loadingView.stopAnimating()
         roomsBackgroundView.loadingView.isHidden = true
+        configureRightBarButtonItems()
 
-        if roomsBackgroundView.isErrorState {
+        if connection.connectionState == .disconnected {
             roomsBackgroundView.showError(message: NSLocalizedString("No connection. Check your network and try again.", comment: ""))
             return
         }
 
+        if rooms.isEmpty {
+            if connection.accountSetupFailed || roomListLoadFailed {
+                let account = NCDatabaseManager.sharedInstance().activeAccount()
+                let message = !account.accountId.isEmpty && NCKeyChainController.sharedInstance().token(forAccountId: account.accountId) == nil
+                    ? NSLocalizedString("Pull down to sign in again.", comment: "")
+                    : NSLocalizedString("Could not load chats. Pull down to retry.", comment: "")
+                roomsBackgroundView.showError(message: message)
+                return
+            }
+
+            if !roomListLoaded || connection.appState != .ready {
+                roomsBackgroundView.placeholderView.isHidden = true
+                roomsBackgroundView.loadingView.startAnimating()
+                return
+            }
+        }
+
+        roomsBackgroundView.isErrorState = false
         roomsBackgroundView.setImage(filterPlaceholderImage(activeFilter))
 
         // The attribute filter takes precedence, since removing it can be enough to get a non-empty list
@@ -1282,7 +1331,6 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
 
         roomsBackgroundView.setStartChatButtonVisible(rooms.isEmpty && activeFilter == .all && activeConversationTagFilter() == nil)
         roomsBackgroundView.placeholderView.isHidden = !rooms.isEmpty
-        configureRightBarButtonItems()
     }
 
     private func adaptInterface(forAppState appState: AppState) {
@@ -1292,6 +1340,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
             activeUserStatus = nil
             threads = nil
             setProfileButton()
+            updatePlaceholderView()
         case .ready:
             setProfileButton()
             let isAppActive = UIApplication.shared.applicationState == .active
@@ -1329,8 +1378,6 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
     }
 
     private func setOnlineAppearance() {
-        newConversationButton?.isEnabled = true
-        roomsBackgroundView.isErrorState = false
         updatePlaceholderView()
     }
 

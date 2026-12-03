@@ -2988,3 +2988,6 @@
 "Start chat" = "Start chat";
 "Start a new chat" = "Start a new chat";
 "No connection. Check your network and try again." = "No connection. Check your network and try again.";
+"Could not save the account" = "Could not save the account";
+"Pull down to sign in again." = "Pull down to sign in again.";
+"Could not load chats. Pull down to retry." = "Could not load chats. Pull down to retry.";
