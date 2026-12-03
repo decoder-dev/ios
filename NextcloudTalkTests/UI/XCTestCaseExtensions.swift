@@ -59,15 +59,15 @@ extension XCTestCase {
 
     // Starts with only the test account configured, independent of what previous tests left behind
     @discardableResult
-    func launchAndLogin() -> XCUIApplication {
+    func launchAndLogin(as user: TestUser = .admin, additionalArguments: [String] = []) -> XCUIApplication {
         let app = launchApp(with: [
             "-TestAccountServer", TestConstants.server,
-            "-TestAccountUser", TestConstants.username,
-            "-TestAccountPassword", TestConstants.password
-        ])
+            "-TestAccountUser", user.username,
+            "-TestAccountPassword", user.password
+        ] + additionalArguments)
 
         // When the account switcher gets enabled, we have atleast 1 account in the app and are online
-        waitForReady(object: app.buttons["LoadedProfileButton"], timeout: TestConstants.timeoutLong)
+        waitForReady(object: app.buttons["User profile and settings"], timeout: TestConstants.timeoutLong)
 
         return app
     }

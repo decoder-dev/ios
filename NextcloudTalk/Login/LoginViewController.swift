@@ -11,7 +11,7 @@ import NextcloudKit
 }
 
 @objcMembers
-class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateDelegate, DetailedOptionsSelectorTableViewControllerDelegate, AuthenticationViewControllerDelegate, QRScannerViewControllerDelegate {
+class LoginViewController: UIViewController, UITextFieldDelegate, UIGestureRecognizerDelegate, NCCertificateDelegate, DetailedOptionsSelectorTableViewControllerDelegate, AuthenticationViewControllerDelegate, QRScannerViewControllerDelegate {
 
     weak var delegate: LoginViewControllerDelegate?
 
@@ -121,9 +121,10 @@ class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateD
         checkFilesAppAccounts()
 
         // Add tap gesture recognizer to dismiss keyboard
-        view.addGestureRecognizer(
-            UITapGestureRecognizer(target: self, action: #selector(dismissKeyboard))
-        )
+        let dismissKeyboardTap = UITapGestureRecognizer(target: self, action: #selector(dismissKeyboard))
+        dismissKeyboardTap.delegate = self
+        dismissKeyboardTap.cancelsTouchesInView = false
+        view.addGestureRecognizer(dismissKeyboardTap)
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
@@ -150,6 +151,10 @@ class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateD
 
     func dismissKeyboard() {
         view.endEditing(true)
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        return touch.view?.isDescendant(of: serverTextField) != true
     }
 
     // MARK: - Login

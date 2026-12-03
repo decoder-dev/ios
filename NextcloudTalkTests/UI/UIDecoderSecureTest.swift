@@ -7,9 +7,10 @@ import XCTest
 
 final class UIDecoderSecureTest: UITestCase {
 
-    func testEmptyStateAndStartChat() throws {
-        try removeAllRooms()
-        let app = launchAndLogin()
+    private let emptyUser = TestUser(username: "qa-empty", password: "qa-empty")
+
+    func testEmptyStateAndStartChat() {
+        let app = launchAndLogin(as: emptyUser)
 
         assertEmptyStateIsUsable(in: app)
         attachScreenshot("Empty conversations", in: app)
@@ -20,15 +21,10 @@ final class UIDecoderSecureTest: UITestCase {
         XCTAssert(app.buttons["Start a new chat"].waitForExistence(timeout: TestConstants.timeoutShort))
     }
 
-    func testEmptyStateWithAccessibilityTextSize() throws {
-        try removeAllRooms()
-        let app = launchApp(with: [
-            "-TestAccountServer", TestConstants.server,
-            "-TestAccountUser", TestConstants.username,
-            "-TestAccountPassword", TestConstants.password,
+    func testEmptyStateWithAccessibilityTextSize() {
+        let app = launchAndLogin(as: emptyUser, additionalArguments: [
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXL"
         ])
-        waitForReady(object: app.buttons["LoadedProfileButton"], timeout: TestConstants.timeoutLong)
 
         assertEmptyStateIsUsable(in: app)
         attachScreenshot("Empty conversations with accessibility text size", in: app)
@@ -44,22 +40,19 @@ final class UIDecoderSecureTest: UITestCase {
         waitForReady(object: searchField).tap()
         app.typeText("QA Search Match \(suffix)")
 
-        XCTAssert(app.tables.cells.staticTexts[matchingRoom.name].waitForExistence(timeout: TestConstants.timeoutLong))
-        XCTAssertFalse(app.tables.cells.staticTexts[hiddenRoom.name].exists)
+        let results = app.tables["ConversationSearchResults"]
+        waitForReady(object: results.cells.staticTexts[matchingRoom.name], timeout: TestConstants.timeoutLong)
+        XCTAssertFalse(results.cells.staticTexts[hiddenRoom.name].exists)
         attachScreenshot("Conversation search", in: app)
 
-        let closeButton = app.buttons["close"]
-        if closeButton.exists {
-            closeButton.tap()
-        } else {
-            waitForReady(object: app.buttons["Cancel"]).tap()
-        }
+        waitForEitherElementToExist(app.buttons["close"], app.buttons["Cancel"], TestConstants.timeoutShort).tap()
     }
 
     func testDiagnosticsInDarkMode() {
         let app = launchAndLogin()
 
-        waitForReady(object: app.buttons["LoadedProfileButton"]).tap()
+        waitForReady(object: app.buttons["User profile and settings"]).tap()
+        waitForReady(object: app.buttons["Settings"]).tap()
         let diagnosticsRow = app.staticTexts["Diagnostics"]
         app.scrollTo(diagnosticsRow)
         waitForReady(object: diagnosticsRow).tap()
@@ -72,7 +65,7 @@ final class UIDecoderSecureTest: UITestCase {
 
         waitForReady(object: app.navigationBars["Diagnostics"].buttons["Settings"]).tap()
         waitForReady(object: app.navigationBars["Settings"].buttons["Cancel"]).tap()
-        XCTAssert(app.buttons["LoadedProfileButton"].waitForExistence(timeout: TestConstants.timeoutShort))
+        XCTAssert(app.buttons["User profile and settings"].waitForExistence(timeout: TestConstants.timeoutShort))
     }
 
     private func attachScreenshot(_ name: String, in app: XCUIApplication) {
@@ -80,12 +73,6 @@ final class UIDecoderSecureTest: UITestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
-    }
-
-    private func removeAllRooms() throws {
-        for room in try UITestServer.rooms(for: .admin) {
-            try UITestServer.deleteRoom(room)
-        }
     }
 
     private func assertEmptyStateIsUsable(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {

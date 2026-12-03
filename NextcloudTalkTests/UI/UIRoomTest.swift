@@ -187,7 +187,9 @@ final class UIRoomTest: UITestCase {
         }
 
         // Close the SearchController
-        app.buttons["close"].tap()
+        if app.tables["ConversationSearchResults"].exists {
+            waitForEitherElementToExist(app.buttons["close"], app.buttons["Cancel"], TestConstants.timeoutShort).tap()
+        }
     }
 
     func testShareImage() throws {

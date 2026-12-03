@@ -94,6 +94,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         self.tableView.tableFooterView = UIView(frame: .zero)
 
         resultTableViewController = RoomSearchTableViewController(style: .insetGrouped)
+        resultTableViewController.tableView.accessibilityIdentifier = "ConversationSearchResults"
         searchController = UISearchController(searchResultsController: resultTableViewController)
         searchController.searchResultsUpdater = self
         searchController.obscuresBackgroundDuringPresentation = false

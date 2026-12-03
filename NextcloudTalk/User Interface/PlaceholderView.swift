@@ -57,10 +57,11 @@ import UIKit
         // The XIB predates the action button. Remove its fixed text height and
         // bottom pinning by anchors; XIB object IDs are not constraint identifiers.
         let obsoleteTextConstraints = placeholderView.constraints.filter { constraint in
-            let involvesText = (constraint.firstItem as? UIView) === placeholderTextView ||
-                (constraint.secondItem as? UIView) === placeholderTextView
-            return involvesText && (constraint.firstAttribute == .height ||
-                constraint.firstAttribute == .bottom || constraint.secondAttribute == .bottom)
+            let pinsTextFromFirstItem = (constraint.firstItem as? UIView) === placeholderTextView &&
+                (constraint.firstAttribute == .height || constraint.firstAttribute == .bottom)
+            let pinsTextFromSecondItem = (constraint.secondItem as? UIView) === placeholderTextView &&
+                (constraint.secondAttribute == .height || constraint.secondAttribute == .bottom)
+            return pinsTextFromFirstItem || pinsTextFromSecondItem
         }
         NSLayoutConstraint.deactivate(obsoleteTextConstraints)
         placeholderTextView.isScrollEnabled = false

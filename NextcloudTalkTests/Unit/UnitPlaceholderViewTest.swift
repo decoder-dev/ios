@@ -12,14 +12,18 @@ final class UnitPlaceholderViewTest: XCTestCase {
         let view = PlaceholderView(frame: CGRect(x: 0, y: 0, width: 350, height: 350))
         let textView = view.placeholderTextView!
         let obsolete = view.placeholderView.constraints.filter { constraint in
-            let involvesText = (constraint.firstItem as? UIView) === textView ||
-                (constraint.secondItem as? UIView) === textView
-            return involvesText && constraint.isActive &&
-                (constraint.firstAttribute == .height || constraint.firstAttribute == .bottom || constraint.secondAttribute == .bottom)
+            let isFixedTextHeight = (constraint.firstItem as? UIView) === textView && constraint.firstAttribute == .height
+            let isTextPinnedToContainerBottom = (constraint.secondItem as? UIView) === textView &&
+                constraint.secondAttribute == .bottom && (constraint.firstItem as? UIView) === view.placeholderView
+            return constraint.isActive && (isFixedTextHeight || isTextPinnedToContainerBottom)
         }
 
         XCTAssertTrue(obsolete.isEmpty)
         XCTAssertFalse(textView.isScrollEnabled)
+        XCTAssertTrue(view.placeholderView.constraints.contains { constraint in
+            constraint.isActive && (constraint.firstItem as? UIView) === view.placeholderImage &&
+                constraint.firstAttribute == .bottom && (constraint.secondItem as? UIView) === textView && constraint.secondAttribute == .top
+        })
     }
 
     func testActionButtonCanReturnAfterErrorState() throws {
