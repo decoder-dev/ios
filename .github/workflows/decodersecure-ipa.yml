@@ -52,6 +52,11 @@ jobs:
       - name: Install dependencies
         run: pod install
 
+      - name: Validate brand assets
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 Scripts/validate_brand_assets.py
+
       - name: Archive DecoderSecure for iOS devices
         run: |
           set -o pipefail && \

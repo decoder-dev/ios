@@ -12,6 +12,7 @@
 
 | ID | Сценарий | Шаги | Ожидаемый результат | Тест |
 | --- | --- | --- | --- | --- |
+| DS-QA-00 | Иконки и холодный запуск | Проверить AppIcon, launchscreen и логотипы `1x/2x/3x`; запустить приложение в каждом UI-тесте | AppIcon 1024 × 1024 без alpha; launchscreen 200/400/600 px; логотипы масштабируются корректно; запуск не падает | `Scripts/validate_brand_assets.py` + все XCUITest |
 | DS-QA-01 | Пустой список чатов | Удалить комнаты через OCS API, войти, дождаться пустого состояния | Заголовок и иллюстрация доступны; кнопка «Start chat» видима, нажимается, имеет высоту не менее 44 pt и не выходит за экран | `UIDecoderSecureTest.testEmptyStateAndStartChat` |
 | DS-QA-02 | Создание чата из пустого состояния | Нажать «Start chat», затем «Cancel» | Открывается нативный экран «New conversation» и без ошибок возвращается в список | `UIDecoderSecureTest.testEmptyStateAndStartChat` |
 | DS-QA-03 | Увеличенный системный шрифт | Запустить с `UICTContentSizeCategoryAccessibilityXXL`, открыть пустой список | Текст и кнопка остаются доступными; кнопка не обрезана и находится в пределах экрана | `UIDecoderSecureTest.testEmptyStateWithAccessibilityTextSize` |
