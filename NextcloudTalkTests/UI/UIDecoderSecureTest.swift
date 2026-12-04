@@ -45,7 +45,7 @@ final class UIDecoderSecureTest: UITestCase {
         XCTAssertFalse(results.cells.staticTexts[hiddenRoom.name].exists)
         attachScreenshot("Conversation search", in: app)
 
-        waitForEitherElementToExist(app.buttons["close"], app.buttons["Cancel"], TestConstants.timeoutShort).tap()
+        waitForEitherElementToExist(app.buttons["Close"], app.buttons["Cancel"], TestConstants.timeoutShort).tap()
     }
 
     func testDiagnosticsInDarkMode() {
@@ -76,7 +76,7 @@ final class UIDecoderSecureTest: UITestCase {
     }
 
     private func assertEmptyStateIsUsable(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        let emptyText = app.descendants(matching: .any).labelContains("You are not part of any conversation")
+        let emptyText = app.textViews.matching(NSPredicate(format: "value CONTAINS %@", "You are not part of any conversation")).firstMatch
         XCTAssert(emptyText.waitForExistence(timeout: TestConstants.timeoutLong), file: file, line: line)
 
         let startButton = app.buttons["EmptyConversationsStartChat"]

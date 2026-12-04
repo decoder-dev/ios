@@ -50,7 +50,7 @@ final class UnitPlaceholderViewTest: XCTestCase {
 
         let obscuredHeight: CGFloat = 220
         view.setBottomObstruction(obscuredHeight)
-        view.layoutIfNeeded()
+        view.contentView.layoutIfNeeded()
 
         let buttonFrame = button.convert(button.bounds, to: view.contentView)
         XCTAssertLessThanOrEqual(buttonFrame.maxY, view.contentView.bounds.maxY - obscuredHeight - 15)

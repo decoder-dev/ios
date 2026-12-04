@@ -238,7 +238,7 @@ final class UIRoomTest: UITestCase {
 
         // Close the SearchController
         if app.tables["ConversationSearchResults"].exists {
-            waitForEitherElementToExist(app.buttons["close"], app.buttons["Cancel"], TestConstants.timeoutShort).tap()
+            waitForEitherElementToExist(app.buttons["Close"], app.buttons["Cancel"], TestConstants.timeoutShort).tap()
         }
     }
 

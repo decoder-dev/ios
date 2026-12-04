@@ -115,7 +115,6 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         searchController.searchBar.placeholder = NSLocalizedString("Search chats", comment: "")
         searchController.searchBar.returnKeyType = .search
         searchController.searchBar.autocapitalizationType = .none
-        searchController.searchBar.showsCancelButton = true
         searchController.searchBar.enablesReturnKeyAutomatically = false
         searchController.searchBar.sizeToFit()
 
