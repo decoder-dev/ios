@@ -2997,3 +2997,7 @@
 "Playback position" = "Playback position";
 "Pause" = "Pause";
 "Open chat" = "Open chat";
+
+"Attachments" = "Attachments";
+"Cloud" = "Cloud";
+"Could not load cloud files." = "Could not load cloud files.";

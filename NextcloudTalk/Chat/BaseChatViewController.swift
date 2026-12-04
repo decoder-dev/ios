@@ -810,8 +810,8 @@ import Toast
 
     func showAttachmentButton() {
         self.setInputbarImage(UIImage(systemName: "plus"), for: self.leftButton)
-        self.leftButton.accessibilityLabel = NSLocalizedString("Share a file from your Nextcloud", comment: "")
-        self.leftButton.accessibilityHint = NSLocalizedString("Double tap to open file browser", comment: "")
+        self.leftButton.accessibilityLabel = NSLocalizedString("Attachments", comment: "Chat composer button")
+        self.leftButton.accessibilityHint = nil
         self.leftButton.accessibilityIdentifier = "shareButton"
     }
 
@@ -1054,7 +1054,7 @@ import Toast
 
     func addMenuToLeftButton() {
         // The keyboard will be hidden when an action is invoked. Depending on what
-        // attachment is shared, not resigning might lead to a currupted chat view
+        // attachment is shared, not resigning might leave the keyboard over the picker.
         var items: [UIMenuElement] = []
 
         let cameraAction = UIAction(title: NSLocalizedString("Camera", comment: ""), image: UIImage(systemName: "camera")) { [unowned self] _ in
@@ -1082,9 +1082,9 @@ import Toast
             self.presentDocumentPicker()
         }
 
-        let ncFilesAction = UIAction(title: filesAppName, image: UIImage(named: "logo-action")?.withRenderingMode(.alwaysTemplate)) { [unowned self] _ in
+        let cloudFilesAction = UIAction(title: NSLocalizedString("Cloud", comment: "Chat attachment source"), image: UIImage(systemName: "cloud")) { [unowned self] _ in
             self.textView.resignFirstResponder()
-            self.presentNextcloudFilesBrowser()
+            self.presentCloudFilesBrowser()
         }
 
         let pollAction = UIAction(title: NSLocalizedString("Poll", comment: ""), image: UIImage(systemName: "chart.bar")) { [unowned self] _ in
@@ -1128,7 +1128,7 @@ import Toast
             items.append(UIMenu(options: .displayInline, children: objectItems))
         }
 
-        items.append(ncFilesAction)
+        items.append(cloudFilesAction)
         items.append(filesAction)
 
         let serverCapabilities = NCDatabaseManager.sharedInstance().serverCapabilities(forAccountId: self.account.accountId)
@@ -1163,13 +1163,14 @@ import Toast
         let generator = UIImpactFeedbackGenerator(style: .heavy)
         generator.impactOccurred()
 
+        self.textView.resignFirstResponder()
         self.presentPhotoLibrary()
 
         // Re-add the menu to the left button
         self.addMenuToLeftButton()
     }
 
-    func presentNextcloudFilesBrowser() {
+    private func presentCloudFilesBrowser() {
         let directoryVC = DirectoryTableViewController(path: "", inRoom: self.room.token, andThread: self.thread?.threadId ?? 0)
         self.presentWithNavigation(directoryVC, animated: true)
     }

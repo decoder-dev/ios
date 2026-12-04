@@ -124,6 +124,29 @@ final class UIRoomTest: UITestCase {
         XCTAssertFalse(try UITestServer.roomNames(for: .admin).contains(openConversationName), "Server still lists us as participant of the left conversation")
     }
 
+    func testCloudAttachmentOpensFileBrowser() throws {
+        let room = try createRoom(named: uniqueName("Cloud Attachments"))
+        let app = launchAndLogin()
+        openConversation(room, in: app)
+
+        let attachments = app.buttons["shareButton"]
+        waitForReady(object: attachments).tap()
+        let cloudAction = app.buttons["Cloud"]
+        waitForReady(object: cloudAction)
+
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "Chat attachment menu with Cloud"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+
+        cloudAction.tap()
+
+        let cloudBrowser = app.navigationBars["Cloud"]
+        XCTAssertTrue(cloudBrowser.waitForExistence(timeout: TestConstants.timeoutShort))
+        waitForReady(object: cloudBrowser.buttons["Cancel"]).tap()
+        waitForReady(object: attachments)
+    }
+
     func testConversationPreviewPreservesUnreadMessages() throws {
         let room = try createRoom(named: uniqueName("Conversation Preview"))
         try UITestServer.addParticipant(.alice, to: room)
@@ -394,7 +417,7 @@ final class UIRoomTest: UITestCase {
         // Check that there's no activity indicator
         XCTAssertEqual(app.activityIndicators.count, 0)
 
-        let shareButton = app.buttons["Share a file from your Nextcloud"]
+        let shareButton = app.buttons["shareButton"]
         XCTAssert(!shareButton.exists)
 
         assertNoMessageInput(in: app)
