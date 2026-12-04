@@ -227,7 +227,7 @@ jobs:
         ./server/occ talk:bot:install TestBot secret123456789123456789qwertzuiop1234567890 https://domain.invalid "New description" || true
         OC_PASS=alice ./server/occ user:add --password-from-env alice
         OC_PASS=qa-empty ./server/occ user:add --password-from-env qa-empty
-        ./server/occ config:user:set qa-empty spreed note_to_self --value=-1
+        ./server/occ user:setting qa-empty spreed note_to_self -- -1
         PHP_CLI_SERVER_WORKERS=10 php -S localhost:8080 -t server/ &
 
     - name: Download test-build
@@ -290,7 +290,7 @@ jobs:
         path: qa-attachments
 
     - name: Parse test results with xcresultparser & xctesthtmlreport
-      if: ${{ !cancelled() }}
+      if: ${{ !cancelled() && hashFiles('testResult.xcresult/Info.plist') != '' }}
       run: |
         brew install xcresultparser xctesthtmlreport
         xcresultparser -o cli testResult.xcresult
@@ -299,7 +299,7 @@ jobs:
 
     - name: Upload result page from xchtmlresult
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-      if: ${{ !cancelled() }}
+      if: ${{ !cancelled() && hashFiles(format('testResults-{0}.html', matrix.configs.talkbranch)) != '' }}
       with:
         path: 'testResults-${{ matrix.configs.talkbranch }}.html'
         archive: false # This ignores the name parameter, therefore we rename in the create step
