@@ -94,11 +94,20 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
     public weak var delegate: BaseChatTableViewCellDelegate?
     var onQuickReaction: ((NCChatMessage) -> Void)?
 
-    private lazy var quickReactionTap: UITapGestureRecognizer = {
-        let gesture = UITapGestureRecognizer(target: self, action: #selector(didDoubleTapMessage))
+    private lazy var quickReactionTap: QuickReactionTapGesture = {
+        let gesture = QuickReactionTapGesture(target: self, action: #selector(didDoubleTapMessage))
         gesture.numberOfTapsRequired = 2
         gesture.cancelsTouchesInView = false
-        gesture.delegate = self
+        gesture.delegate = gesture
+        gesture.acceptsTouch = { [weak self] touch in
+            guard let self, self.onQuickReaction != nil, let textView = self.messageTextView,
+                  textView.superview === self.messageBodyView
+            else { return false }
+
+            // Plain text passes through; links and code blocks handle their own taps.
+            let point = touch.location(in: textView)
+            return textView.bounds.contains(point) && !textView.point(inside: point, with: nil)
+        }
         return gesture
     }()
 
@@ -263,17 +272,7 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
         self.referencePart.isHidden = true
         self.reactionPart.isHidden = true
 
-        self.messageBodyView.addGestureRecognizer(quickReactionTap)
-    }
-
-    override func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        guard gestureRecognizer === quickReactionTap else {
-            return super.gestureRecognizer(gestureRecognizer, shouldReceive: touch)
-        }
-
-        // Links, code blocks and attachment controls receive their own touches.
-        // Plain text lets the touch fall through to its containing view.
-        return onQuickReaction != nil && messageTextView?.superview === messageBodyView && touch.view === messageBodyView
+        self.contentView.addGestureRecognizer(quickReactionTap)
     }
 
     @objc private func didDoubleTapMessage() {
@@ -943,5 +942,17 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
         guard let message = self.message, message.backgroundUploadJobId == jobId, message.backgroundUploadState == .uploading else { return }
 
         self.fileUploadOverlayView?.showUpload(withProgress: progress)
+    }
+}
+
+private final class QuickReactionTapGesture: UITapGestureRecognizer, UIGestureRecognizerDelegate {
+    var acceptsTouch: ((UITouch) -> Bool)?
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        return acceptsTouch?(touch) == true
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        return true
     }
 }

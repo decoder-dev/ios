@@ -101,6 +101,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         self.tableView.register(InfoLabelTableViewCell.self, forCellReuseIdentifier: InfoLabelTableViewCell.identifier)
 
         self.tableView.separatorStyle = .none
+        self.tableView.alwaysBounceVertical = true
 
         self.tableView.rowHeight = UITableView.automaticDimension
         self.tableView.estimatedRowHeight = UITableView.automaticDimension
@@ -255,6 +256,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
             // Keep the search field and its cancel action together while editing.
             self.navigationItem.searchBarPlacementAllowsToolbarIntegration = false
             self.navigationItem.preferredSearchBarPlacement = .stacked
+            self.navigationItem.hidesSearchBarWhenScrolling = false
             searchController.hidesNavigationBarDuringPresentation = false
             self.tableView.backgroundColor = .clear
 
