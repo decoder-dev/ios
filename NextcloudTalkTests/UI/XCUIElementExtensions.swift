@@ -19,9 +19,9 @@ extension XCUIElement {
         XCTAssertTrue(element.isHittable, "Element not found after scrolling.")
     }
 
-    // A swipeDown is too short to trigger the refresh control when the search bar is revealed first
     func pullToRefresh() {
-        let start = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        // The table frame extends under the navigation bar and the filter strip.
+        let start = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
         let end = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
         start.press(forDuration: 0.1, thenDragTo: end)
     }
