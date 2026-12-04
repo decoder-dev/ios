@@ -384,8 +384,10 @@ class NCAPIController: NSObject, NKCommonDelegate {
     }
 
     public func getListableRooms(forAccount account: TalkAccount, withSerachTerm searchTerm: String?, completionBlock: @escaping (_ rooms: [NCRoom]?, _ error: OcsError?) -> Void) {
-        guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId)
-        else { return }
+        guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId) else {
+            completionBlock(nil, OcsError.genericError())
+            return
+        }
 
         let urlString = self.getRequestURL(forConversationEndpoint: "listed-room", forAccount: account)
         var parameters: [String: Any] = [:]
@@ -2227,8 +2229,10 @@ class NCAPIController: NSObject, NKCommonDelegate {
 
     @discardableResult
     public func getContacts(forAccount account: TalkAccount, forRoom room: String?, forGroupRoom groupRoom: Bool, withSearchParam searchParam: String?, completionBlock: @escaping (_ contacts: [NCUser]?, _ error: OcsError?) -> Void) -> URLSessionDataTask? {
-        guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId)
-        else { return nil }
+        guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId) else {
+            completionBlock(nil, OcsError.genericError())
+            return nil
+        }
 
         let urlString = "\(account.server)/ocs/v2.php/core/autocomplete/get"
 

@@ -79,7 +79,7 @@ public let locationMessageCellPreviewWidth = 240.0
 public let voiceMessageCellIdentifier = "voiceMessageCellIdentifier"
 public let voiceGroupedMessageCellIdentifier = "voiceGroupedMessageCellIdentifier"
 public let voiceMessageCellPlayerHeight = 52.0
-public let voiceMessageCellPlayerWidth = 450.0
+public let voiceMessageCellPlayerWidth = 252.0
 
 // Poll cell
 public let pollMessageCellIdentifier = "pollMessageCellIdentifier"
@@ -90,7 +90,6 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
     public static let nibName = "BaseChatTableViewCell"
 
     // TODO: Reset cache when theming changes
-    static var bubbleColorCache = NSCache<NSString, UIColor>()
 
     public weak var delegate: BaseChatTableViewCellDelegate?
 
@@ -246,6 +245,9 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
     }
 
     func commonInit() {
+        bubbleView.layer.cornerRadius = 14
+        bubbleView.layer.cornerCurve = .continuous
+        dateLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
         self.headerPart.isHidden = false
         self.subheaderPart.isHidden = true
         self.quotePart.isHidden = true
@@ -376,23 +378,15 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
             NSLayoutConstraint.activate(self.leftBubbleConstraints)
         }
 
-        var backgroundColor: UIColor? = .secondarySystemBackground
-
         if isOwnMessage {
-            backgroundColor = BaseChatTableViewCell.bubbleColorCache.object(forKey: account.accountId as NSString)
-
-            if backgroundColor == nil {
-                backgroundColor = NCAppBranding.elementColorBackground()
-                BaseChatTableViewCell.bubbleColorCache.setObject(backgroundColor!, forKey: account.accountId as NSString)
-            }
-
             // Ensure titleLabel does not interfere with width calculation (only on devices, not simulator)
             self.titleLabel.text = ""
             self.headerPart.isHidden = true
             self.avatarButton.isHidden = true
         }
 
-        self.bubbleView.backgroundColor = backgroundColor
+        self.bubbleView.backgroundColor = NCAppBranding.chatBubbleColor(isOwnMessage: isOwnMessage)
+        self.dateLabel.textColor = NCAppBranding.chatMetadataColor(isOwnMessage: isOwnMessage)
 
         // Make sure the status view is empty, when no delivery state should be set
         self.statusView.subviews.forEach {
@@ -504,7 +498,7 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
 
     func addSystemImageToStatus(_ systemName: String) {
         let view = UIImageView(frame: .init(x: 0, y: 0, width: 20, height: 14))
-        let image = UIImage(systemName: systemName)?.withTintColor(.secondaryLabel).withRenderingMode(.alwaysOriginal)
+        let image = UIImage(systemName: systemName)?.withTintColor(dateLabel.textColor).withRenderingMode(.alwaysOriginal)
 
         view.image = NCUtils.renderAspectImage(image: image, ofSize: .init(width: 20, height: 12), centerImage: true)
         view.contentMode = .scaleAspectFit
@@ -587,7 +581,7 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
 
             checkView.image = checkImage
             checkView.contentMode = .scaleAspectFit
-            checkView.tintColor = .secondaryLabel
+            checkView.tintColor = dateLabel.textColor
             checkView.widthAnchor.constraint(equalToConstant: 20).isActive = true
 
             self.statusView.addArrangedSubview(checkView)

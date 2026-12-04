@@ -2991,3 +2991,8 @@
 "Could not save the account" = "Could not save the account";
 "Pull down to sign in again." = "Pull down to sign in again.";
 "Could not load chats. Pull down to retry." = "Could not load chats. Pull down to retry.";
+"No recent messages" = "No recent messages";
+"Could not load the preview" = "Could not load the preview";
+"Voice message" = "Voice message";
+"Playback position" = "Playback position";
+"Pause" = "Pause";

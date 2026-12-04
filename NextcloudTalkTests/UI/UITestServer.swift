@@ -107,6 +107,11 @@ enum UITestServer {
         try rooms(for: user).map(\.name)
     }
 
+    static func unreadMessageCount(in room: TestRoom, as user: TestUser) throws -> Int {
+        let data = try ocsRequest("GET", "\(spreedApi)/room/\(room.token)", as: user)
+        return try XCTUnwrap((data as? [String: Any])?["unreadMessages"] as? Int)
+    }
+
     static func hasTalkFeature(_ feature: String) throws -> Bool {
         let data = try ocsRequest("GET", "/cloud/capabilities", as: .admin)
         let capabilities = (data as? [String: Any])?["capabilities"] as? [String: Any]

@@ -21,6 +21,7 @@ class RoomSearchTableViewController: UITableViewController {
     var listableRooms: [NCRoom] = [] { didSet { reloadAndCheckSearchingIndicator() } }
     var messages: [NKSearchEntry] = [] { didSet { reloadAndCheckSearchingIndicator() } }
     var searchingMessages: Bool = false { didSet { reloadAndCheckSearchingIndicator() } }
+    var hasSearchTerm = false { didSet { reloadAndCheckSearchingIndicator() } }
 
     private var roomSearchBackgroundView: PlaceholderView = PlaceholderView(for: .insetGrouped)
     private var suppressReload = false
@@ -38,10 +39,10 @@ class RoomSearchTableViewController: UITableViewController {
         self.tableView.separatorInsetReference = .fromAutomaticInsets
 
         // Contacts placeholder view
-        roomSearchBackgroundView.setImage(UIImage(named: "conversations-placeholder"))
+        roomSearchBackgroundView.centerContentInSafeArea()
+        roomSearchBackgroundView.setImage(UIImage(systemName: "magnifyingglass"))
         roomSearchBackgroundView.placeholderTextView.text = NSLocalizedString("No results found", comment: "")
         roomSearchBackgroundView.placeholderView.isHidden = true
-        roomSearchBackgroundView.loadingView.startAnimating()
         self.tableView.backgroundView = roomSearchBackgroundView
     }
 
@@ -66,7 +67,8 @@ class RoomSearchTableViewController: UITableViewController {
         } else {
             roomSearchBackgroundView.loadingView.stopAnimating()
             roomSearchBackgroundView.loadingView.isHidden = true
-            roomSearchBackgroundView.placeholderView.isHidden = !searchSections().isEmpty
+            hideSearchingFooterView()
+            roomSearchBackgroundView.placeholderView.isHidden = !hasSearchTerm || !searchSections().isEmpty
         }
     }
 
@@ -112,7 +114,9 @@ class RoomSearchTableViewController: UITableViewController {
     }
 
     func room(for indexPath: IndexPath) -> NCRoom? {
-        let searchSection = searchSections()[indexPath.section]
+        let sections = searchSections()
+        guard sections.indices.contains(indexPath.section) else { return nil }
+        let searchSection = sections[indexPath.section]
         if searchSection == .filtered && indexPath.row < rooms.count {
             return rooms[indexPath.row]
         } else if searchSection == .listable && indexPath.row < listableRooms.count {
@@ -123,7 +127,9 @@ class RoomSearchTableViewController: UITableViewController {
     }
 
     func message(for indexPath: IndexPath) -> NKSearchEntry? {
-        let searchSection = searchSections()[indexPath.section]
+        let sections = searchSections()
+        guard sections.indices.contains(indexPath.section) else { return nil }
+        let searchSection = sections[indexPath.section]
         if searchSection == .messages && indexPath.row < messages.count {
             return messages[indexPath.row]
         }
@@ -132,7 +138,9 @@ class RoomSearchTableViewController: UITableViewController {
     }
 
     func user(for indexPath: IndexPath) -> NCUser? {
-        let searchSection = searchSections()[indexPath.section]
+        let sections = searchSections()
+        guard sections.indices.contains(indexPath.section) else { return nil }
+        let searchSection = sections[indexPath.section]
         if searchSection == .users && indexPath.row < users.count {
             return users[indexPath.row]
         }

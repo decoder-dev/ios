@@ -205,7 +205,7 @@ import Toast
             button.backgroundColor = .secondarySystemBackground
         }
 
-        button.tintColor = .systemBlue
+        button.tintColor = NCAppBranding.elementColor()
         button.layer.cornerRadius = 8
         button.clipsToBounds = true
         button.alpha = 0
@@ -3888,8 +3888,8 @@ import Toast
         }
 
         if !message.isSystemMessage {
-            // Bubble top(8) + bottom(8)
-            height += 16
+            // Bubble top and bottom padding in BaseChatTableViewCell.xib.
+            height += 10
 
             // Footer height
             height += 20

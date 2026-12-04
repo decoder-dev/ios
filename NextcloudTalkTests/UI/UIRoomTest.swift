@@ -124,6 +124,33 @@ final class UIRoomTest: UITestCase {
         XCTAssertFalse(try UITestServer.roomNames(for: .admin).contains(openConversationName), "Server still lists us as participant of the left conversation")
     }
 
+    func testConversationPreviewPreservesUnreadMessages() throws {
+        let room = try createRoom(named: uniqueName("Conversation Preview"))
+        try UITestServer.addParticipant(.alice, to: room)
+        let firstMessage = uniqueName("First preview message")
+        try UITestServer.sendMessage(firstMessage, to: room, as: .alice)
+        try UITestServer.sendMessage(uniqueName("Latest preview message"), to: room, as: .alice)
+
+        let app = launchAndLogin()
+        let roomCell = app.tables.cells.staticTexts[room.name]
+        waitForReady(object: roomCell, timeout: TestConstants.timeoutLong)
+        let unread = try UITestServer.unreadMessageCount(in: room, as: .admin)
+        XCTAssertGreaterThan(unread, 0)
+
+        roomCell.press(forDuration: 1)
+        let previewMessage = app.staticTexts[firstMessage]
+        XCTAssertTrue(previewMessage.waitForExistence(timeout: TestConstants.timeoutLong))
+        XCTAssertEqual(try UITestServer.unreadMessageCount(in: room, as: .admin), unread)
+
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "Conversation history preview"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+
+        previewMessage.tap()
+        XCTAssertTrue(app.navigationBars["NextcloudTalk.ChatView"].waitForExistence(timeout: TestConstants.timeoutLong))
+    }
+
     func testMessageSearch() throws {
         let supportsReactions = try UITestServer.hasTalkFeature("reactions")
         let supportsMessageContext = try UITestServer.hasTalkFeature("chat-get-context")
