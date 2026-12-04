@@ -47,6 +47,7 @@ import UIKit
         placeholderTextView.font = .preferredFont(forTextStyle: .body)
         placeholderTextView.textColor = .label
         placeholderTextView.adjustsFontForContentSizeCategory = true
+        placeholderTextView.isAccessibilityElement = true
 
         var configuration = UIButton.Configuration.filled()
         configuration.title = NSLocalizedString("Start chat", comment: "")
@@ -111,6 +112,7 @@ import UIKit
         let bottomLimit = -16 - max(0, height)
         if let centeredContentBottomLimit, centeredContentBottomLimit.constant != bottomLimit {
             centeredContentBottomLimit.constant = bottomLimit
+            contentView.setNeedsLayout()
         }
     }
 

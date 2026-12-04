@@ -220,7 +220,6 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
                 }
 
                 self.setToolbarItems([
-                    self.navigationItem.searchBarPlacementBarButtonItem,
                     UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil),
                     filterBarButton
                 ], animated: true)
@@ -254,6 +253,10 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         self.navigationItem.searchController = searchController
 
         if #available(iOS 26.0, *) {
+            // Keep the search field and its cancel action together while editing.
+            self.navigationItem.searchBarPlacementAllowsToolbarIntegration = false
+            self.navigationItem.preferredSearchBarPlacement = .stacked
+            searchController.hidesNavigationBarDuringPresentation = false
             self.tableView.backgroundColor = .clear
 
             // Set a solid background in collapsed mode, as otherwise we have a weird color transition
