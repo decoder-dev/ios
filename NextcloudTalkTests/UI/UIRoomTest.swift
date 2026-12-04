@@ -124,6 +124,32 @@ final class UIRoomTest: UITestCase {
         XCTAssertFalse(try UITestServer.roomNames(for: .admin).contains(openConversationName), "Server still lists us as participant of the left conversation")
     }
 
+    func testQuickReactionAddsThumbAndCanBeRemoved() throws {
+        try XCTSkipUnless(UITestServer.hasTalkFeature("reactions"))
+        let room = try createRoom(named: uniqueName("Quick Reaction"))
+        try UITestServer.addParticipant(.alice, to: room)
+        let text = uniqueName("Double tap to react")
+        let messageId = try XCTUnwrap(UITestServer.sendMessage(text, to: room, as: .alice))
+
+        let app = launchAndLogin()
+        openConversation(room, in: app)
+        let message = app.tables.textViews[text].firstMatch
+        waitForReady(object: message).doubleTap()
+
+        let reaction = app.staticTexts["👍 1"]
+        waitForReady(object: reaction)
+        XCTAssertTrue(try waitForServer { try UITestServer.reactionCount("👍", for: messageId, in: room, as: .admin) == 1 })
+
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Quick reaction in chat"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+
+        reaction.tap()
+        XCTAssertTrue(try waitForServer { try UITestServer.reactionCount("👍", for: messageId, in: room, as: .admin) == 0 })
+        XCTAssertTrue(reaction.waitForNonExistence(timeout: TestConstants.timeoutShort))
+    }
+
     func testCloudAttachmentOpensFileBrowser() throws {
         let room = try createRoom(named: uniqueName("Cloud Attachments"))
         let app = launchAndLogin()

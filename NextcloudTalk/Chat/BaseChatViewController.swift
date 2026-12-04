@@ -3411,15 +3411,15 @@ import Toast
         }
     }
 
-    func addOrRemoveReaction(reaction: NCChatReaction, in message: NCChatMessage) {
-        if message.isReactionBeingModified(reaction.reaction) {
+    func addOrRemoveReaction(reaction: String, in message: NCChatMessage) {
+        if message.isReactionBeingModified(reaction) {
             return
         }
 
-        if reaction.userReacted {
-            self.removeReaction(reaction: reaction.reaction, from: message)
+        if message.reactionsArray().contains(where: { $0.reaction == reaction && $0.userReacted }) {
+            self.removeReaction(reaction: reaction, from: message)
         } else {
-            self.addReaction(reaction: reaction.reaction, to: message)
+            self.addReaction(reaction: reaction, to: message)
         }
     }
 

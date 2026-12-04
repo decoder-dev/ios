@@ -85,13 +85,14 @@ public let voiceMessageCellPlayerWidth = 252.0
 public let pollMessageCellIdentifier = "pollMessageCellIdentifier"
 public let pollGroupedMessageCellIdentifier = "pollGroupedMessageCellIdentifier"
 
-class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, ReactionsViewDelegate {
+class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, ReactionsViewDelegate, UIGestureRecognizerDelegate {
 
     public static let nibName = "BaseChatTableViewCell"
 
     // TODO: Reset cache when theming changes
 
     public weak var delegate: BaseChatTableViewCellDelegate?
+    var onQuickReaction: ((NCChatMessage) -> Void)?
 
     @IBOutlet weak var avatarButton: AvatarButton!
     @IBOutlet weak var titleLabel: UILabel!
@@ -253,6 +254,23 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
         self.quotePart.isHidden = true
         self.referencePart.isHidden = true
         self.reactionPart.isHidden = true
+
+        let quickReactionTap = UITapGestureRecognizer(target: self, action: #selector(didDoubleTapMessage))
+        quickReactionTap.numberOfTapsRequired = 2
+        quickReactionTap.cancelsTouchesInView = false
+        quickReactionTap.delegate = self
+        self.messageBodyView.addGestureRecognizer(quickReactionTap)
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        // Links, code blocks and attachment controls receive their own touches.
+        // Plain text lets the touch fall through to its containing view.
+        return onQuickReaction != nil && messageTextView?.superview === messageBodyView && touch.view === messageBodyView
+    }
+
+    @objc private func didDoubleTapMessage() {
+        guard let message else { return }
+        onQuickReaction?(message)
     }
 
     private var hasFileStatusObservers = false
@@ -273,6 +291,7 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
         super.prepareForReuse()
 
         self.message = nil
+        self.onQuickReaction = nil
         self.avatarButton.prepareForReuse()
         self.quotedMessageView?.avatarImageView.prepareForReuse()
 

@@ -2657,8 +2657,35 @@ import SwiftUI
 
     // MARK: - ChatMessageTableViewCellDelegate delegate
 
+    public override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = super.tableView(tableView, cellForRowAt: indexPath)
+        if let messageCell = cell as? BaseChatTableViewCell {
+            messageCell.onQuickReaction = { [weak self] message in
+                self?.addQuickReaction(to: message)
+            }
+        }
+        return cell
+    }
+
+    private func addQuickReaction(to message: NCChatMessage) {
+        let emoji = "👍"
+        guard let (_, currentMessage) = indexPathAndMessage(forMessageId: message.messageId),
+              isMessageReactable(message: currentMessage), room.canReact,
+              !currentMessage.isReactionBeingModified(emoji),
+              !currentMessage.reactionsArray().contains(where: { $0.reaction == emoji && $0.userReacted })
+        else { return }
+
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        addReaction(reaction: emoji, to: currentMessage)
+    }
+
     override public func cellDidSelectedReaction(_ reaction: NCChatReaction!, for message: NCChatMessage) {
-        self.addOrRemoveReaction(reaction: reaction, in: message)
+        guard let reaction,
+              let (_, currentMessage) = indexPathAndMessage(forMessageId: message.messageId),
+              isMessageReactable(message: currentMessage)
+        else { return }
+
+        self.addOrRemoveReaction(reaction: reaction.reaction, in: currentMessage)
     }
 
     // MARK: - MessageSeparatorTableViewCellDelegate
@@ -2768,6 +2795,7 @@ import SwiftUI
         isReactable = isReactable && !self.offlineMode
         isReactable = isReactable && self.room.readOnlyState != .readOnly
         isReactable = isReactable && !message.isDeletedMessage && !message.isCommandMessage && !message.sendingFailed && !message.isTemporary
+        isReactable = isReactable && !message.isSystemMessage && !message.isDeleting && message.backgroundUploadJobId == nil
 
         return isReactable
     }
@@ -2916,7 +2944,7 @@ import SwiftUI
 
                 // Wait for the menu to be dismissed, otherwise the message is reloaded while the menu animates
                 self.contextMenuActionBlock = {
-                    self.addOrRemoveReaction(reaction: reaction, in: message)
+                    self.cellDidSelectedReaction(reaction, for: message)
                 }
             }
 
