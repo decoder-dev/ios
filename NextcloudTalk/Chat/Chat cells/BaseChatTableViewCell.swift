@@ -79,7 +79,7 @@ public let locationMessageCellPreviewWidth = 240.0
 public let voiceMessageCellIdentifier = "voiceMessageCellIdentifier"
 public let voiceGroupedMessageCellIdentifier = "voiceGroupedMessageCellIdentifier"
 public let voiceMessageCellPlayerHeight = 52.0
-public let voiceMessageCellPlayerWidth = 450.0
+public let voiceMessageCellPlayerWidth = 252.0
 
 // Poll cell
 public let pollMessageCellIdentifier = "pollMessageCellIdentifier"
@@ -90,9 +90,26 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
     public static let nibName = "BaseChatTableViewCell"
 
     // TODO: Reset cache when theming changes
-    static var bubbleColorCache = NSCache<NSString, UIColor>()
 
     public weak var delegate: BaseChatTableViewCellDelegate?
+    var onQuickReaction: ((NCChatMessage) -> Void)?
+
+    private lazy var quickReactionTap: QuickReactionTapGesture = {
+        let gesture = QuickReactionTapGesture(target: self, action: #selector(didDoubleTapMessage))
+        gesture.numberOfTapsRequired = 2
+        gesture.cancelsTouchesInView = false
+        gesture.delegate = gesture
+        gesture.acceptsTouch = { [weak self] touch in
+            guard let self, self.onQuickReaction != nil, let textView = self.messageTextView,
+                  textView.superview === self.messageBodyView
+            else { return false }
+
+            // Plain text passes through; links and code blocks handle their own taps.
+            let point = touch.location(in: textView)
+            return textView.bounds.contains(point) && !textView.point(inside: point, with: nil)
+        }
+        return gesture
+    }()
 
     @IBOutlet weak var avatarButton: AvatarButton!
     @IBOutlet weak var titleLabel: UILabel!
@@ -246,11 +263,21 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
     }
 
     func commonInit() {
+        bubbleView.layer.cornerRadius = 14
+        bubbleView.layer.cornerCurve = .continuous
+        dateLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
         self.headerPart.isHidden = false
         self.subheaderPart.isHidden = true
         self.quotePart.isHidden = true
         self.referencePart.isHidden = true
         self.reactionPart.isHidden = true
+
+        self.contentView.addGestureRecognizer(quickReactionTap)
+    }
+
+    @objc private func didDoubleTapMessage() {
+        guard let message else { return }
+        onQuickReaction?(message)
     }
 
     private var hasFileStatusObservers = false
@@ -271,6 +298,7 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
         super.prepareForReuse()
 
         self.message = nil
+        self.onQuickReaction = nil
         self.avatarButton.prepareForReuse()
         self.quotedMessageView?.avatarImageView.prepareForReuse()
 
@@ -376,23 +404,15 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
             NSLayoutConstraint.activate(self.leftBubbleConstraints)
         }
 
-        var backgroundColor: UIColor? = .secondarySystemBackground
-
         if isOwnMessage {
-            backgroundColor = BaseChatTableViewCell.bubbleColorCache.object(forKey: account.accountId as NSString)
-
-            if backgroundColor == nil {
-                backgroundColor = NCAppBranding.elementColorBackground()
-                BaseChatTableViewCell.bubbleColorCache.setObject(backgroundColor!, forKey: account.accountId as NSString)
-            }
-
             // Ensure titleLabel does not interfere with width calculation (only on devices, not simulator)
             self.titleLabel.text = ""
             self.headerPart.isHidden = true
             self.avatarButton.isHidden = true
         }
 
-        self.bubbleView.backgroundColor = backgroundColor
+        self.bubbleView.backgroundColor = NCAppBranding.chatBubbleColor(isOwnMessage: isOwnMessage)
+        self.dateLabel.textColor = NCAppBranding.chatMetadataColor(isOwnMessage: isOwnMessage)
 
         // Make sure the status view is empty, when no delivery state should be set
         self.statusView.subviews.forEach {
@@ -504,7 +524,7 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
 
     func addSystemImageToStatus(_ systemName: String) {
         let view = UIImageView(frame: .init(x: 0, y: 0, width: 20, height: 14))
-        let image = UIImage(systemName: systemName)?.withTintColor(.secondaryLabel).withRenderingMode(.alwaysOriginal)
+        let image = UIImage(systemName: systemName)?.withTintColor(dateLabel.textColor).withRenderingMode(.alwaysOriginal)
 
         view.image = NCUtils.renderAspectImage(image: image, ofSize: .init(width: 20, height: 12), centerImage: true)
         view.contentMode = .scaleAspectFit
@@ -587,7 +607,7 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
 
             checkView.image = checkImage
             checkView.contentMode = .scaleAspectFit
-            checkView.tintColor = .secondaryLabel
+            checkView.tintColor = dateLabel.textColor
             checkView.widthAnchor.constraint(equalToConstant: 20).isActive = true
 
             self.statusView.addArrangedSubview(checkView)
@@ -922,5 +942,17 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
         guard let message = self.message, message.backgroundUploadJobId == jobId, message.backgroundUploadState == .uploading else { return }
 
         self.fileUploadOverlayView?.showUpload(withProgress: progress)
+    }
+}
+
+private final class QuickReactionTapGesture: UITapGestureRecognizer, UIGestureRecognizerDelegate {
+    var acceptsTouch: ((UITouch) -> Bool)?
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        return acceptsTouch?(touch) == true
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        return true
     }
 }

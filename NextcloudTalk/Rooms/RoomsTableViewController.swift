@@ -38,9 +38,12 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
     private var roomRefreshControl: UIRefreshControl!
     private var searchController: UISearchController!
     private var searchString: String?
+    private var activeSearchRequest: RoomSearchRequest?
     private var resultTableViewController: RoomSearchTableViewController!
     private var unifiedSearchController: NCUnifiedSearchController?
     private var roomsBackgroundView: PlaceholderView!
+    private var roomListLoaded = false
+    private var roomListLoadFailed = false
     private var newConversationButton: UIBarButtonItem?
     private var filterButton: UIBarButtonItem?
     private var settingsButton: UIBarButtonItem!
@@ -60,6 +63,16 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
     private var contextMenuActionBlock: (() -> Void)?
 
     /// A single context menu interaction, from the long press until the menu was dismissed or the press was cancelled
+    private final class RoomSearchRequest {
+        let term: String
+        let accountId: String
+
+        init(term: String, accountId: String) {
+            self.term = term
+            self.accountId = accountId
+        }
+    }
+
     private class ContextMenuInteraction {
         let configuration: UIContextMenuConfiguration
         var isMenuDisplayed = false
@@ -88,12 +101,14 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         self.tableView.register(InfoLabelTableViewCell.self, forCellReuseIdentifier: InfoLabelTableViewCell.identifier)
 
         self.tableView.separatorStyle = .none
+        self.tableView.alwaysBounceVertical = true
 
         self.tableView.rowHeight = UITableView.automaticDimension
         self.tableView.estimatedRowHeight = UITableView.automaticDimension
         self.tableView.tableFooterView = UIView(frame: .zero)
 
         resultTableViewController = RoomSearchTableViewController(style: .insetGrouped)
+        resultTableViewController.tableView.accessibilityIdentifier = "ConversationSearchResults"
         searchController = UISearchController(searchResultsController: resultTableViewController)
         searchController.searchResultsUpdater = self
         searchController.obscuresBackgroundDuringPresentation = false
@@ -101,7 +116,6 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         searchController.searchBar.placeholder = NSLocalizedString("Search chats", comment: "")
         searchController.searchBar.returnKeyType = .search
         searchController.searchBar.autocapitalizationType = .none
-        searchController.searchBar.showsCancelButton = true
         searchController.searchBar.enablesReturnKeyAutomatically = false
         searchController.searchBar.sizeToFit()
 
@@ -116,6 +130,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
 
         // Rooms placeholder view
         roomsBackgroundView = PlaceholderView()
+        roomsBackgroundView.centerContentInSafeArea()
         roomsBackgroundView.placeholderView.isHidden = true
         roomsBackgroundView.loadingView.startAnimating()
         self.tableView.backgroundView = roomsBackgroundView
@@ -201,11 +216,10 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
 
                 if activeFilter != .all {
                     filterBarButton.style = .prominent
-                    filterBarButton.tintColor = NCAppBranding.elementColor()
+                    filterBarButton.tintColor = NCAppBranding.brandColor()
                 }
 
                 self.setToolbarItems([
-                    self.navigationItem.searchBarPlacementBarButtonItem,
                     UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil),
                     filterBarButton
                 ], animated: true)
@@ -213,6 +227,22 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
                 self.navigationController?.setToolbarHidden(false, animated: true)
             }
         }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard let roomsBackgroundView else { return }
+
+        guard #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .phone,
+              let navigationController, !navigationController.isToolbarHidden,
+              let toolbar = navigationController.toolbar, !toolbar.isHidden,
+              let window = roomsBackgroundView.window, toolbar.window === window else {
+            roomsBackgroundView.setBottomObstruction(0)
+            return
+        }
+
+        let toolbarTop = toolbar.convert(toolbar.bounds, to: roomsBackgroundView.contentView).minY
+        roomsBackgroundView.setBottomObstruction(roomsBackgroundView.contentView.safeAreaLayoutGuide.layoutFrame.maxY - toolbarTop)
     }
 
     private func setupNavigationBar() {
@@ -223,12 +253,17 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         self.navigationItem.searchController = searchController
 
         if #available(iOS 26.0, *) {
+            // Keep the search field and its cancel action together while editing.
+            self.navigationItem.searchBarPlacementAllowsToolbarIntegration = false
+            self.navigationItem.preferredSearchBarPlacement = .stacked
+            self.navigationItem.hidesSearchBarWhenScrolling = false
+            searchController.hidesNavigationBarDuringPresentation = false
             self.tableView.backgroundColor = .clear
 
             // Set a solid background in collapsed mode, as otherwise we have a weird color transition
             // when navigating back in light mode
             if self.splitViewController?.isCollapsed == true {
-                self.view.backgroundColor = .systemBackground
+                self.view.backgroundColor = NCAppBranding.backgroundColor()
             } else {
                 self.view.backgroundColor = .clear
             }
@@ -282,10 +317,12 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
                 // On iPhones we want to have a prominent glass button with non-filled icon
                 newConversationButton?.image = UIImage(systemName: "plus")
                 newConversationButton?.style = .prominent
+                newConversationButton?.tintColor = NCAppBranding.brandColor()
             }
         }
 
-        newConversationButton?.isEnabled = NCConnectionController.shared.connectionState != .disconnected
+        let connection = NCConnectionController.shared
+        newConversationButton?.isEnabled = connection.appState == .ready && connection.connectionState != .disconnected && !roomListLoadFailed
         self.navigationItem.rightBarButtonItems = rightItems
     }
 
@@ -297,7 +334,8 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
     }
 
     @objc private func presentNewRoomViewController() {
-        guard NCConnectionController.shared.connectionState != .disconnected else { return }
+        let connection = NCConnectionController.shared
+        guard connection.appState == .ready, connection.connectionState != .disconnected, !roomListLoadFailed else { return }
         let activeAccount = NCDatabaseManager.sharedInstance().activeAccount()
         let newRoomVC = NewRoomTableViewController(account: activeAccount)
         let navigationController = NCNavigationController(rootViewController: newRoomVC)
@@ -359,7 +397,10 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
     @objc private func appStateHasChanged(_ notification: Notification) {
         let appStateRaw = (notification.userInfo?["appState"] as? NSNumber)?.intValue ?? 0
         let appState = AppState(rawValue: appStateRaw) ?? .unknown
-        adaptInterface(forAppState: appState)
+        DispatchQueue.main.async {
+            guard NCConnectionController.shared.appState == appState else { return }
+            self.adaptInterface(forAppState: appState)
+        }
     }
 
     @objc private func connectionStateHasChanged(_ notification: Notification) {
@@ -374,6 +415,13 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
     }
 
     @objc private func roomsDidUpdate(_ notification: Notification) {
+        guard let accountId = notification.userInfo?["accountId"] as? String,
+              NCDatabaseManager.sharedInstance().activeAccount().accountId == accountId else { return }
+
+        roomListLoadFailed = notification.userInfo?["error"] != nil
+        if !roomListLoadFailed {
+            roomListLoaded = true
+        }
         if let error = notification.userInfo?["error"] as? OcsError {
             NSLog("Error while trying to get rooms: %@", error.description)
             if error.underlyingError.code == NSURLErrorServerCertificateUntrusted {
@@ -385,6 +433,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         }
 
         roomRefreshControl?.endRefreshing()
+        updatePlaceholderView()
     }
 
     @objc private func pendingInvitationsDidUpdate(_ notification: Notification) {
@@ -487,6 +536,11 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
 
     @objc private func activeAccountDidChange(_ notification: Notification) {
         DispatchQueue.main.async {
+            self.searchController.isActive = false
+            self.searchController.searchBar.text = ""
+            self.updateSearchResults(for: self.searchController)
+            self.roomListLoaded = false
+            self.roomListLoadFailed = false
             self.activeFilter = .all
             self.activeTagFilterId = nil
             self.refreshRoomList()
@@ -545,6 +599,18 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
     }
 
     @objc private func refreshControlTarget() {
+        let connection = NCConnectionController.shared
+        if connection.appState != .ready {
+            roomRefreshControl?.endRefreshing()
+            let account = NCDatabaseManager.sharedInstance().activeAccount()
+            if !account.accountId.isEmpty, NCKeyChainController.sharedInstance().token(forAccountId: account.accountId) == nil {
+                NCUserInterfaceController.sharedInstance().presentLoginViewController(forServerURL: account.server, withUser: account.user)
+            } else {
+                connection.checkAppState()
+            }
+            return
+        }
+
         NCRoomsManager.shared.updateRoomsAndChats(updatingUserStatus: true, onlyLastModified: false, withCompletionBlock: nil)
 
         refreshConversationTags()
@@ -711,42 +777,38 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
     // MARK: - Search controller
 
     func updateSearchResults(for searchController: UISearchController) {
-        let searchString = self.searchController.searchBar.text
+        let searchString = searchController.searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         // Do not search for the same term twice (e.g. when the searchbar retrieves back the focus)
-        if self.searchString == searchString { return }
+        guard self.searchString != searchString else { return }
         self.searchString = searchString
-        // Cancel previous call to search listable rooms and messages
-        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(searchListableRoomsAndMessages), object: nil)
 
-        // Search for listable rooms and messages
-        if let searchString, !searchString.isEmpty {
-            // Set searchingMessages flag if we are going to search for messages
-            if NCDatabaseManager.sharedInstance().serverHasTalkCapability(.unifiedSearch) {
-                setLoadMoreButtonHidden(true)
-                resultTableViewController.searchingMessages = true
+        unifiedSearchController = nil
+        let search = RoomSearchRequest(term: searchString, accountId: NCDatabaseManager.sharedInstance().activeAccount().accountId)
+        activeSearchRequest = searchString.isEmpty ? nil : search
+        resultTableViewController.hasSearchTerm = activeSearchRequest != nil
+        resultTableViewController.searchingMessages = activeSearchRequest != nil
+        resultTableViewController.clearSearchedResults()
+        setLoadMoreButtonHidden(true)
+
+        if activeSearchRequest != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(300)) { [weak self] in
+                guard let self, self.activeSearchRequest === search else { return }
+                self.searchListableRoomsAndMessages()
             }
-            // Throttle listable rooms and messages search
-            self.perform(#selector(searchListableRoomsAndMessages), with: nil, afterDelay: 1)
-        } else {
-            // Clear search results
-            setLoadMoreButtonHidden(true)
-            resultTableViewController.searchingMessages = false
-            resultTableViewController.clearSearchedResults()
         }
 
-        // Filter rooms
         filterRooms()
     }
 
     func willDismissSearchController(_ searchController: UISearchController) {
-        self.searchController.searchBar.text = ""
-        filterRooms()
+        searchController.searchBar.text = ""
+        updateSearchResults(for: searchController)
     }
 
     private func filterRooms() {
         let filteredRooms = filterRooms(with: activeFilter)
 
-        let searchString = searchController.searchBar.text ?? ""
+        let searchString = self.searchString ?? ""
         if searchString.isEmpty {
             rooms = filteredRooms
             calculateLastRoomWithMention()
@@ -760,13 +822,20 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         updatePlaceholderView()
     }
 
-    @objc private func searchListableRoomsAndMessages() {
-        let searchString = searchController.searchBar.text
+    private func searchListableRoomsAndMessages() {
+        guard let request = activeSearchRequest else { return }
         let account = NCDatabaseManager.sharedInstance().activeAccount()
-        // Search for contacts
-        resultTableViewController.users = []
-        NCAPIController.sharedInstance().getContacts(forAccount: account, forRoom: nil, forGroupRoom: false, withSearchParam: searchString) { [weak self] contactList, error in
-            guard let self else { return }
+        guard request.accountId == account.accountId,
+              NCAPIController.sharedInstance().getAPISessionManager(forAccountId: request.accountId) != nil else {
+            resultTableViewController.searchingMessages = false
+            return
+        }
+
+        let group = DispatchGroup()
+        group.enter()
+        NCAPIController.sharedInstance().getContacts(forAccount: account, forRoom: nil, forGroupRoom: false, withSearchParam: request.term) { [weak self] contactList, error in
+            defer { group.leave() }
+            guard let self, self.activeSearchRequest === request else { return }
             if error == nil {
                 var users = self.usersWithoutOneToOneConversations(contactList ?? [])
                 if NCSettingsController.sharedInstance().isContactSyncEnabled() && NCDatabaseManager.sharedInstance().serverHasTalkCapability(.phonebookSearch) {
@@ -779,18 +848,27 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         }
         // Search for listable rooms
         if NCDatabaseManager.sharedInstance().serverHasTalkCapability(.listableRooms) {
-            resultTableViewController.listableRooms = []
-            NCAPIController.sharedInstance().getListableRooms(forAccount: account, withSerachTerm: searchString) { [weak self] rooms, error in
-                if error == nil {
-                    self?.resultTableViewController.listableRooms = rooms ?? []
-                }
+            group.enter()
+            NCAPIController.sharedInstance().getListableRooms(forAccount: account, withSerachTerm: request.term) { [weak self] rooms, error in
+                defer { group.leave() }
+                guard let self, self.activeSearchRequest === request, error == nil else { return }
+                self.resultTableViewController.listableRooms = rooms ?? []
             }
         }
         // Search for messages
         if NCDatabaseManager.sharedInstance().serverHasTalkCapability(.unifiedSearch) {
-            unifiedSearchController = NCUnifiedSearchController(account: account, searchTerm: searchString ?? "")
-            resultTableViewController.messages = []
-            searchForMessagesWithCurrentSearchTerm()
+            unifiedSearchController = NCUnifiedSearchController(account: account, searchTerm: request.term)
+            group.enter()
+            searchForMessagesWithCurrentSearchTerm { group.leave() }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self] in
+            guard let self, self.activeSearchRequest === request, self.resultTableViewController.searchingMessages else { return }
+            self.resultTableViewController.searchingMessages = false
+        }
+        group.notify(queue: .main) { [weak self] in
+            guard let self, self.activeSearchRequest === request else { return }
+            self.resultTableViewController.searchingMessages = false
+            self.setLoadMoreButtonHidden(!(self.unifiedSearchController?.showMore ?? false))
         }
     }
 
@@ -803,13 +881,22 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         return (users as NSArray).filtered(using: namePredicate) as? [NCUser] ?? []
     }
 
-    private func searchForMessagesWithCurrentSearchTerm() {
-        unifiedSearchController?.searchMessages { [weak self] entries in
+    private func searchForMessagesWithCurrentSearchTerm(completion: (() -> Void)? = nil) {
+        guard let search = unifiedSearchController else {
+            completion?()
+            return
+        }
+        search.searchMessages { [weak self] entries in
             DispatchQueue.main.async {
-                guard let self else { return }
-                self.resultTableViewController.searchingMessages = false
-                self.resultTableViewController.messages = entries ?? []
-                self.setLoadMoreButtonHidden(!(self.unifiedSearchController?.showMore ?? false))
+                defer { completion?() }
+                guard let self, self.unifiedSearchController === search else { return }
+                if let entries {
+                    self.resultTableViewController.messages = entries
+                }
+                if completion == nil {
+                    self.resultTableViewController.searchingMessages = false
+                    self.setLoadMoreButtonHidden(!search.showMore)
+                }
             }
         }
     }
@@ -858,7 +945,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
     }
 
     @objc private func loadMoreMessagesWithCurrentSearchTerm() {
-        if let unifiedSearchController, unifiedSearchController.searchTerm == searchController.searchBar.text {
+        if let unifiedSearchController, unifiedSearchController.searchTerm == activeSearchRequest?.term {
             resultTableViewController.showSearchingFooterView()
             searchForMessagesWithCurrentSearchTerm()
         }
@@ -1043,7 +1130,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
 
     private func filterPlaceholderImage(_ filter: RoomsFilter) -> UIImage? {
         if filter == .all {
-            return UIImage(named: "conversations-placeholder")
+            return UIImage(systemName: "bubble.left.and.bubble.right", withConfiguration: UIImage.SymbolConfiguration(weight: .light))
         }
 
         return filterImage(filter)
@@ -1052,7 +1139,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
     private func filterPlaceholderText(_ filter: RoomsFilter) -> String? {
         switch filter {
         case .all:
-            return NSLocalizedString("You are not part of any conversation. Press + to start a new one.", comment: "")
+            return NSLocalizedString("You are not part of any conversation", comment: "")
         case .unread:
             return NSLocalizedString("You have no unread messages.", comment: "")
         case .mentioned:
@@ -1245,15 +1332,36 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
     }
 
     private func updatePlaceholderView() {
+        let connection = NCConnectionController.shared
         roomsBackgroundView.loadingView.stopAnimating()
         roomsBackgroundView.loadingView.isHidden = true
+        configureRightBarButtonItems()
 
-        if roomsBackgroundView.isErrorState {
+        if connection.connectionState == .disconnected {
             roomsBackgroundView.showError(message: NSLocalizedString("No connection. Check your network and try again.", comment: ""))
             return
         }
 
+        if rooms.isEmpty {
+            if connection.accountSetupFailed || roomListLoadFailed {
+                let account = NCDatabaseManager.sharedInstance().activeAccount()
+                let message = !account.accountId.isEmpty && NCKeyChainController.sharedInstance().token(forAccountId: account.accountId) == nil
+                    ? NSLocalizedString("Pull down to sign in again.", comment: "")
+                    : NSLocalizedString("Could not load chats. Pull down to retry.", comment: "")
+                roomsBackgroundView.showError(message: message)
+                return
+            }
+
+            if !roomListLoaded || connection.appState != .ready {
+                roomsBackgroundView.placeholderView.isHidden = true
+                roomsBackgroundView.loadingView.startAnimating()
+                return
+            }
+        }
+
+        roomsBackgroundView.isErrorState = false
         roomsBackgroundView.setImage(filterPlaceholderImage(activeFilter))
+        roomsBackgroundView.placeholderImage.tintColor = NCAppBranding.elementColor()
 
         // The attribute filter takes precedence, since removing it can be enough to get a non-empty list
         if activeFilter == .all, activeConversationTagFilter() != nil {
@@ -1264,7 +1372,6 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
 
         roomsBackgroundView.setStartChatButtonVisible(rooms.isEmpty && activeFilter == .all && activeConversationTagFilter() == nil)
         roomsBackgroundView.placeholderView.isHidden = !rooms.isEmpty
-        configureRightBarButtonItems()
     }
 
     private func adaptInterface(forAppState appState: AppState) {
@@ -1274,6 +1381,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
             activeUserStatus = nil
             threads = nil
             setProfileButton()
+            updatePlaceholderView()
         case .ready:
             setProfileButton()
             let isAppActive = UIApplication.shared.applicationState == .active
@@ -1311,8 +1419,6 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
     }
 
     private func setOnlineAppearance() {
-        newConversationButton?.isEnabled = true
-        roomsBackgroundView.isErrorState = false
         updatePlaceholderView()
     }
 
@@ -2117,8 +2223,14 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
             return nil
         }
 
-        guard let room = room(for: indexPath) else { return nil }
-        var actions: [UIMenuElement] = []
+        guard rooms.indices.contains(indexPath.row) else { return nil }
+        let room = rooms[indexPath.row]
+        let openAction = UIAction(title: NSLocalizedString("Open chat", comment: "Conversation context menu"), image: UIImage(systemName: "bubble.left")) { [weak self] _ in
+            self?.contextMenuActionBlock = { [weak self] in
+                self?.openChatFromPreview(roomId: room.internalId)
+            }
+        }
+        var actions: [UIMenuElement] = [openAction]
 
         let favImageName = room.isFavorite ? "star.slash" : "star"
         let favImage = UIImage(systemName: favImageName)?.withTintColor(.systemYellow, renderingMode: .alwaysOriginal)
@@ -2336,8 +2448,10 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
 
         let menu = UIMenu(title: "", children: actions)
 
-        let configuration = UIContextMenuConfiguration(identifier: indexPath as NSIndexPath, previewProvider: { [weak self] () -> UIViewController? in
-            return self?.contextMenuPreviewController(for: indexPath)
+        let configuration = UIContextMenuConfiguration(identifier: room.internalId as NSString, previewProvider: { () -> UIViewController? in
+            guard !room.isSensitive,
+                  let account = NCDatabaseManager.sharedInstance().talkAccount(forAccountId: room.accountId) else { return nil }
+            return RoomHistoryPreviewController(room: room, account: account)
         }, actionProvider: { _ -> UIMenu? in
             return menu
         })
@@ -2350,22 +2464,19 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         return configuration
     }
 
-    private func contextMenuPreviewController(for indexPath: IndexPath) -> UIViewController? {
-        guard let room = room(for: indexPath),
-              let previewCell = UINib(nibName: RoomTableViewCell.nibName, bundle: nil).instantiate(withOwner: nil).first as? RoomTableViewCell
-        else { return nil }
+    override func tableView(_ tableView: UITableView, willPerformPreviewActionForMenuWith configuration: UIContextMenuConfiguration, animator: UIContextMenuInteractionCommitAnimating) {
+        guard tableView == self.tableView, let roomId = configuration.identifier as? String else { return }
+        animator.preferredCommitStyle = .dismiss
+        animator.addCompletion { [weak self] in
+            self?.openChatFromPreview(roomId: roomId)
+        }
+    }
 
-        previewCell.frame = CGRect(origin: .zero, size: self.tableView.rectForRow(at: indexPath).size)
-        configure(previewCell, for: room)
-
-        // Only set for cells the table view displays, so the preview does it itself
-        previewCell.avatarView.setStatus(for: room, allowCustomStatusIcon: true)
-
-        // The row takes its background from the table view, the card needs its own
-        previewCell.containerView.backgroundColor = .systemBackground
-        previewCell.layoutIfNeeded()
-
-        return ContextMenuPreviewController(for: previewCell.contentView)
+    private func openChatFromPreview(roomId: String) {
+        guard let room = rooms.first(where: { $0.internalId == roomId }),
+              room.accountId == NCDatabaseManager.sharedInstance().activeAccount().accountId else { return }
+        removeRoomSelection()
+        NCRoomsManager.shared.startChat(inRoom: room)
     }
 
     override func tableView(_ tableView: UITableView, willDisplayContextMenu configuration: UIContextMenuConfiguration, animator: UIContextMenuInteractionAnimating?) {

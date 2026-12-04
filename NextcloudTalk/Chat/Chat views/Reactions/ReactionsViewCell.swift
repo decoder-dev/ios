@@ -11,10 +11,11 @@ import UIKit
 
     override func awakeFromNib() {
         super.awakeFromNib()
-        label.layer.cornerRadius = 8
+        label.layer.cornerRadius = 15
         label.clipsToBounds = true
         label.textColor = defaultTextColor()
         label.backgroundColor = defaultBackgroundColor()
+        label.accessibilityTraits.remove(.selected)
     }
 
     override func prepareForReuse() {
@@ -33,11 +34,11 @@ import UIKit
     }
 
     func highlightedTextColor() -> UIColor {
-        return NCAppBranding.themeTextColor()
+        return NCAppBranding.brandTextColor()
     }
 
     func highlightedBackgroundColor() -> UIColor {
-        return NCAppBranding.elementColor()
+        return NCAppBranding.brandColor()
     }
 
     static func sizeForReaction(reaction: NCChatReaction) -> CGSize {
@@ -55,6 +56,11 @@ import UIKit
         label.text = ReactionsViewCell.textForReaction(reaction: reaction)
         label.textColor = reaction.userReacted ? highlightedTextColor() : defaultTextColor()
         label.backgroundColor = reaction.userReacted ? highlightedBackgroundColor() : defaultBackgroundColor()
+        if reaction.userReacted {
+            label.accessibilityTraits.insert(.selected)
+        } else {
+            label.accessibilityTraits.remove(.selected)
+        }
     }
 
 }

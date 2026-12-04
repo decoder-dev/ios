@@ -48,8 +48,10 @@ NSString * const appAlternateVersion = @"";
 
 #pragma mark - Theming
 
-NSString * const brandColorHex = @"#0F766E";
+NSString * const brandColorHex = @"#782C41";
 NSString * const brandTextColorHex = @"#FFFFFF";
+static NSString * const brandAccentLightHex = @"#794E17";
+static NSString * const brandAccentDarkHex = @"#DEBA76";
 BOOL const customNavigationLogo = YES;
 BOOL const useServerThemimg = NO;
 
@@ -97,8 +99,11 @@ BOOL const useServerThemimg = NO;
 
 + (UIColor *)elementColor
 {
-    // Do not check if using server theming or not for now
-    // We could check it once we calculate color element locally
+    if (isBrandedApp && !useServerThemimg) {
+        return [self getDynamicColor:[NCUtils colorFromHexString:brandAccentLightHex]
+                        withDarkMode:[NCUtils colorFromHexString:brandAccentDarkHex]];
+    }
+
     TalkAccount *activeAccount = [[NCDatabaseManager sharedInstance] activeAccount];
     ServerCapabilities *serverCapabilities = [[NCDatabaseManager sharedInstance] serverCapabilitiesForAccountId:activeAccount.accountId];
     if (serverCapabilities) {
@@ -156,7 +161,26 @@ BOOL const useServerThemimg = NO;
 
 + (UIColor *)backgroundColor
 {
-    return [UIColor systemBackgroundColor];
+    return [self getDynamicColor:[NCUtils colorFromHexString:@"#FCF9F4"]
+                    withDarkMode:[NCUtils colorFromHexString:@"#101014"]];
+}
+
++ (UIColor *)surfaceColor
+{
+    return [self getDynamicColor:[NCUtils colorFromHexString:@"#F2EBE0"]
+                    withDarkMode:[NCUtils colorFromHexString:@"#211D23"]];
+}
+
++ (UIColor *)chatBubbleColorForOwnMessage:(BOOL)own
+{
+    return [self getDynamicColor:[NCUtils colorFromHexString:(own ? @"#F1DDE3" : @"#F0EBE5")]
+                    withDarkMode:[NCUtils colorFromHexString:(own ? @"#462632" : @"#231F26")]];
+}
+
++ (UIColor *)chatMetadataColorForOwnMessage:(BOOL)own
+{
+    return [self getDynamicColor:[NCUtils colorFromHexString:(own ? @"#6D3A4C" : @"#5D505A")]
+                    withDarkMode:[NCUtils colorFromHexString:(own ? @"#E0BAC7" : @"#C9BDCB")]];
 }
 
 + (UIColor *)avatarPlaceholderColor
@@ -217,16 +241,7 @@ BOOL const useServerThemimg = NO;
 
     if (@available(iOS 26.0, *)) {
         controller.navigationController.navigationBar.translucent = YES;
-        [controller.view setBackgroundColor:[UIColor systemBackgroundColor]];
-
-        if ([controller isKindOfClass:[UITableViewController class]]) {
-            UITableViewController *tableViewController = (UITableViewController *)controller;
-
-            if (tableViewController.tableView.style == UITableViewStyleInsetGrouped) {
-                [controller.view setBackgroundColor:[UIColor systemGroupedBackgroundColor]];
-            }
-        }
-
+        [controller.view setBackgroundColor:[self backgroundColor]];
         return;
     }
 

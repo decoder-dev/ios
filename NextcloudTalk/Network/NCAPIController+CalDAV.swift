@@ -102,6 +102,15 @@ extension NCAPIController {
 
     // swiftlint:disable:next function_parameter_count
     public func createMeeting(account: TalkAccount, token: String, title: String?, description: String?, start: Int, end: Int, calendarUri: String, attendeeIds: [Int]?, completionBlock: @escaping (_ error: CreateMeetingResponse) -> Void) {
+        guard start >= Int(Date().timeIntervalSince1970) else {
+            completionBlock(.startError)
+            return
+        }
+        guard end > start else {
+            completionBlock(.endError)
+            return
+        }
+
         guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId),
               let encodedToken = token.addingPercentEncoding(withAllowedCharacters: .urlHostAllowed)
         else {
@@ -127,7 +136,11 @@ extension NCAPIController {
         }
 
         apiSessionManager.postOcs(urlString, account: account, parameters: parameters) { _, ocsError in
-            completionBlock(CreateMeetingResponse(errorKey: ocsError?.errorKey))
+            guard let ocsError else {
+                completionBlock(.success)
+                return
+            }
+            completionBlock(ocsError.errorKey.map { CreateMeetingResponse(errorKey: $0) } ?? .unknownError)
         }
     }
 }

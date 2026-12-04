@@ -14,6 +14,7 @@
             <connections>
                 <outlet property="activityIndicatorView" destination="Dkt-lG-hBg" id="znH-WE-AOl"/>
                 <outlet property="appLogoImageView" destination="iwf-In-Fgx" id="w5h-n7-Sb9"/>
+                <outlet property="appNameLabel" destination="YRa-Nc-4EX" id="aRf-dH-jG2"/>
                 <outlet property="cancelButton" destination="3DN-vn-ssn" id="035-G7-FAF"/>
                 <outlet property="importAccountButton" destination="Djk-FQ-pNA" id="7Pj-uZ-N5Q"/>
                 <outlet property="loginButton" destination="WaC-p3-cE0" id="oVh-id-eMo"/>
@@ -36,18 +37,22 @@
                         <action selector="cancelButtonPressed:" destination="-1" eventType="touchUpInside" id="364-Pt-0ZF"/>
                     </connections>
                 </button>
-                <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="loginLogo" translatesAutoresizingMaskIntoConstraints="NO" id="iwf-In-Fgx">
+                <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="launchscreen" translatesAutoresizingMaskIntoConstraints="NO" id="iwf-In-Fgx">
                     <rect key="frame" x="92.5" y="82" width="190" height="95"/>
                     <constraints>
-                        <constraint firstAttribute="width" constant="190" id="HDX-9P-1H4"/>
-                        <constraint firstAttribute="height" constant="95" id="wj6-8X-JR0"/>
+                        <constraint firstAttribute="width" constant="96" id="HDX-9P-1H4"/>
+                        <constraint firstAttribute="height" constant="96" id="wj6-8X-JR0"/>
                     </constraints>
                 </imageView>
+                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="DecoderSecure" textAlignment="center" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="YRa-Nc-4EX">
+                    <rect key="frame" x="27.5" y="164" width="320" height="41"/>
+                    <fontDescription key="fontDescription" type="system" pointSize="34"/>
+                </label>
                 <textField opaque="NO" clipsSubviews="YES" contentMode="scaleToFill" contentHorizontalAlignment="left" contentVerticalAlignment="center" placeholder="Server address https://…" minimumFontSize="17" translatesAutoresizingMaskIntoConstraints="NO" id="Xub-RR-Z2O" userLabel="Server address">
                     <rect key="frame" x="47.5" y="267" width="280" height="35"/>
                     <constraints>
-                        <constraint firstAttribute="width" constant="280" id="cwO-Af-ONt"/>
-                        <constraint firstAttribute="height" constant="35" id="qlC-Ic-ZUg"/>
+                        <constraint firstAttribute="width" priority="750" constant="320" id="cwO-Af-ONt"/>
+                        <constraint firstAttribute="height" constant="48" id="qlC-Ic-ZUg"/>
                     </constraints>
                     <fontDescription key="fontDescription" type="system" pointSize="15"/>
                     <textInputTraits key="textInputTraits" autocorrectionType="no" spellCheckingType="no" keyboardType="URL"/>
@@ -62,14 +67,11 @@
                 </activityIndicatorView>
                 <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="This is the web address you use to access your server in your web browser." textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="oSe-zQ-ucj" userLabel="Note">
                     <rect key="frame" x="47.5" y="306" width="280" height="31.5"/>
-                    <constraints>
-                        <constraint firstAttribute="width" constant="280" id="XCm-GR-84j"/>
-                    </constraints>
                     <fontDescription key="fontDescription" type="system" pointSize="13"/>
                     <nil key="textColor"/>
                     <nil key="highlightedColor"/>
                 </label>
-                <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="16" translatesAutoresizingMaskIntoConstraints="NO" id="Drk-al-ltc">
+                <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="10" translatesAutoresizingMaskIntoConstraints="NO" id="Drk-al-ltc">
                     <rect key="frame" x="100.5" y="369.5" width="174.5" height="167.5"/>
                     <subviews>
                         <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" adjustsImageWhenHighlighted="NO" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="WaC-p3-cE0">
@@ -124,20 +126,27 @@
                 </stackView>
             </subviews>
             <viewLayoutGuide key="safeArea" id="f6v-tp-8eE"/>
-            <color key="backgroundColor" red="0.027" green="0.067" blue="0.122" alpha="1" colorSpace="calibratedRGB"/>
+            <color key="backgroundColor" red="0.062745" green="0.062745" blue="0.078431" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
             <constraints>
-                <constraint firstItem="Drk-al-ltc" firstAttribute="top" secondItem="oSe-zQ-ucj" secondAttribute="bottom" constant="32" id="5Qu-nJ-A09"/>
+                <constraint firstItem="Drk-al-ltc" firstAttribute="top" secondItem="oSe-zQ-ucj" secondAttribute="bottom" constant="24" id="5Qu-nJ-A09"/>
                 <constraint firstItem="Drk-al-ltc" firstAttribute="leading" relation="greaterThanOrEqual" secondItem="f6v-tp-8eE" secondAttribute="leading" constant="16" id="AqG-88-lCc"/>
                 <constraint firstItem="oSe-zQ-ucj" firstAttribute="centerX" secondItem="i5M-Pr-FkT" secondAttribute="centerX" id="FnE-DB-H9n"/>
+                <constraint firstItem="oSe-zQ-ucj" firstAttribute="width" secondItem="Xub-RR-Z2O" secondAttribute="width" id="SZd-La-j19"/>
+                <constraint firstItem="Drk-al-ltc" firstAttribute="width" secondItem="Xub-RR-Z2O" secondAttribute="width" id="xBk-ZL-2wH"/>
                 <constraint firstItem="iwf-In-Fgx" firstAttribute="centerX" secondItem="i5M-Pr-FkT" secondAttribute="centerX" id="M7m-ln-rs0"/>
+                <constraint firstItem="YRa-Nc-4EX" firstAttribute="top" secondItem="iwf-In-Fgx" secondAttribute="bottom" constant="10" id="Ghd-qC-VC1"/>
+                <constraint firstItem="YRa-Nc-4EX" firstAttribute="centerX" secondItem="Xub-RR-Z2O" secondAttribute="centerX" id="dVr-Sk-Ka3"/>
+                <constraint firstItem="YRa-Nc-4EX" firstAttribute="width" secondItem="Xub-RR-Z2O" secondAttribute="width" id="Y5y-R0-b63"/>
                 <constraint firstItem="Xub-RR-Z2O" firstAttribute="centerX" secondItem="i5M-Pr-FkT" secondAttribute="centerX" id="Mfz-1u-MNF"/>
+                <constraint firstItem="Xub-RR-Z2O" firstAttribute="leading" relation="greaterThanOrEqual" secondItem="f6v-tp-8eE" secondAttribute="leading" constant="24" id="n07-Mr-gCF"/>
+                <constraint firstItem="f6v-tp-8eE" firstAttribute="trailing" relation="greaterThanOrEqual" secondItem="Xub-RR-Z2O" secondAttribute="trailing" constant="24" id="A9w-2E-x97"/>
                 <constraint firstItem="Drk-al-ltc" firstAttribute="centerX" secondItem="i5M-Pr-FkT" secondAttribute="centerX" id="NPC-34-NvZ"/>
                 <constraint firstItem="3DN-vn-ssn" firstAttribute="leading" secondItem="f6v-tp-8eE" secondAttribute="leading" constant="16" id="WhM-h9-y2X"/>
-                <constraint firstItem="Dkt-lG-hBg" firstAttribute="leading" secondItem="Xub-RR-Z2O" secondAttribute="trailing" constant="8" id="bcA-h7-CD0"/>
-                <constraint firstItem="iwf-In-Fgx" firstAttribute="top" secondItem="f6v-tp-8eE" secondAttribute="top" constant="62" id="d21-wF-2ah"/>
-                <constraint firstItem="oSe-zQ-ucj" firstAttribute="top" secondItem="Xub-RR-Z2O" secondAttribute="bottom" constant="4" id="fzM-nZ-6bU"/>
+                <constraint firstItem="Xub-RR-Z2O" firstAttribute="trailing" secondItem="Dkt-lG-hBg" secondAttribute="trailing" constant="12" id="bcA-h7-CD0"/>
+                <constraint firstItem="iwf-In-Fgx" firstAttribute="top" secondItem="f6v-tp-8eE" secondAttribute="top" constant="40" id="d21-wF-2ah"/>
+                <constraint firstItem="oSe-zQ-ucj" firstAttribute="top" secondItem="Xub-RR-Z2O" secondAttribute="bottom" constant="8" id="fzM-nZ-6bU"/>
                 <constraint firstItem="3DN-vn-ssn" firstAttribute="top" secondItem="f6v-tp-8eE" secondAttribute="top" constant="16" id="imh-ZV-tca"/>
-                <constraint firstItem="Xub-RR-Z2O" firstAttribute="top" secondItem="iwf-In-Fgx" secondAttribute="bottom" constant="60" id="n7F-EE-KLT"/>
+                <constraint firstItem="Xub-RR-Z2O" firstAttribute="top" secondItem="YRa-Nc-4EX" secondAttribute="bottom" constant="24" id="n7F-EE-KLT"/>
                 <constraint firstItem="f6v-tp-8eE" firstAttribute="bottom" relation="greaterThanOrEqual" secondItem="Drk-al-ltc" secondAttribute="bottom" id="nKv-He-yKf"/>
                 <constraint firstItem="f6v-tp-8eE" firstAttribute="trailing" relation="greaterThanOrEqual" secondItem="Drk-al-ltc" secondAttribute="trailing" constant="16" id="o5f-fy-3By"/>
                 <constraint firstItem="Dkt-lG-hBg" firstAttribute="centerY" secondItem="Xub-RR-Z2O" secondAttribute="centerY" id="tt4-iC-4x6"/>
@@ -147,7 +156,7 @@
     </objects>
     <resources>
         <image name="arrow.right" catalog="system" width="128" height="95"/>
-        <image name="loginLogo" width="250" height="125"/>
+        <image name="launchscreen" width="200" height="200"/>
         <image name="person.circle" catalog="system" width="128" height="123"/>
         <image name="qrcode.viewfinder" catalog="system" width="128" height="115"/>
         <systemColor name="secondaryLabelColor">

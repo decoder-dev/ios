@@ -14,8 +14,9 @@ class NCMessageTextView: SLKTextView {
 
         self.backgroundColor = NCAppBranding.backgroundColor()
 
-        self.placeholder = NSLocalizedString("Write message, @ to mention someone …", comment: "")
-        self.placeholderColor = NCAppBranding.placeholderColor()
+        self.placeholder = NSLocalizedString("Message", comment: "Chat composer placeholder")
+        self.placeholderColor = .secondaryLabel
+        self.accessibilityIdentifier = "ChatMessageInput"
     }
 
     @available(iOS 18.0, *)

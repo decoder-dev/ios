@@ -47,10 +47,7 @@ class DirectoryTableViewController: UITableViewController {
         self.tableView.tableFooterView = UIView(frame: .zero)
 
         // Directory placeholder view
-        directoryBackgroundView.setImage(UIImage(named: "folder-placeholder"))
-        directoryBackgroundView.placeholderTextView.text = NSLocalizedString("No files in here", comment: "")
         directoryBackgroundView.placeholderView.isHidden = true
-        directoryBackgroundView.loadingView.startAnimating()
         self.tableView.backgroundView = directoryBackgroundView
 
         NCAppBranding.styleViewController(self)
@@ -96,9 +93,23 @@ class DirectoryTableViewController: UITableViewController {
 
     // MARK: - Files
 
-    private func getItemsInDirectory() {
+    @objc private func getItemsInDirectory() {
+        guard !directoryBackgroundView.loadingView.isAnimating else { return }
+
+        directoryBackgroundView.isErrorState = false
+        directoryBackgroundView.placeholderView.isHidden = true
+        directoryBackgroundView.loadingView.startAnimating()
+
         NCAPIController.sharedInstance().readFolder(forAccount: NCDatabaseManager.sharedInstance().activeAccount(), atPath: path, withDepth: "1") { [weak self] items, error in
-            guard let self, let items, error == nil else { return }
+            guard let self else { return }
+            guard let items, error == nil else {
+                self.directoryBackgroundView.showError(message: NSLocalizedString("Could not load cloud files.", comment: "Cloud attachment browser"))
+                self.directoryBackgroundView.setImage(UIImage(systemName: "exclamationmark.icloud"))
+                let retryButton = UIBarButtonItem(title: NSLocalizedString("Retry", comment: ""), style: .plain,
+                                                   target: self, action: #selector(DirectoryTableViewController.getItemsInDirectory))
+                self.navigationItem.rightBarButtonItems = [retryButton]
+                return
+            }
 
             let currentDirectory = self.path.isEmpty ? "/" : (self.path as NSString).lastPathComponent
             var itemsInDirectory: [NKFile] = []
@@ -119,10 +130,12 @@ class DirectoryTableViewController: UITableViewController {
             }
 
             self.itemsInDirectory = itemsInDirectory
+            self.configureNavigationBar()
             self.sortItemsInDirectory()
 
             self.directoryBackgroundView.loadingView.stopAnimating()
-            self.directoryBackgroundView.loadingView.isHidden = true
+            self.directoryBackgroundView.setImage(UIImage(named: "folder-placeholder"))
+            self.directoryBackgroundView.placeholderTextView.text = NSLocalizedString("No files in here", comment: "")
             self.directoryBackgroundView.placeholderView.isHidden = !itemsInDirectory.isEmpty
         }
     }
@@ -174,17 +187,7 @@ class DirectoryTableViewController: UITableViewController {
             self.navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancelButtonPressed))
             self.navigationItem.rightBarButtonItem = sortingButton
 
-            let navigationLogo = UIImage(systemName: "house")
-            let navigationImageView = UIImageView(image: navigationLogo)
-            navigationImageView.image = navigationImageView.image?.withRenderingMode(.alwaysTemplate)
-            if #available(iOS 26.0, *) {
-                navigationImageView.tintColor = .label
-            } else {
-                navigationImageView.tintColor = NCAppBranding.themeTextColor()
-            }
-            self.navigationItem.titleView = navigationImageView
-
-            self.navigationItem.backBarButtonItem = UIBarButtonItem(image: navigationLogo, style: .plain, target: nil, action: nil)
+            self.navigationItem.title = NSLocalizedString("Cloud", comment: "Cloud attachment browser")
             // Other directories
         } else {
             let shareButton = UIBarButtonItem(image: UIImage(named: "sharing"), style: .plain, target: self, action: #selector(shareButtonPressed))

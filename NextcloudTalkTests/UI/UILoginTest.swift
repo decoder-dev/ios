@@ -8,11 +8,17 @@ import XCTest
 
 final class UILoginTest: UITestCase {
 
-    func testLogin() {
+    func testLogin() throws {
+        let room = try createRoom(named: uniqueName("Login Connection QA"))
         let app = launchApp(with: ["-TestResetAccounts"])
 
         let serverAddressHttpsTextField = app.textFields["Server address https://…"]
-        waitForReady(object: serverAddressHttpsTextField, timeout: TestConstants.timeoutLong).tap()
+        waitForReady(object: serverAddressHttpsTextField, timeout: TestConstants.timeoutLong)
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "Sign in"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        serverAddressHttpsTextField.tap()
         serverAddressHttpsTextField.typeText(TestConstants.server)
 
         let loginButton = app.buttons["Log in"]
@@ -52,8 +58,7 @@ final class UILoginTest: UITestCase {
 
         grantAccessButton.tap()
 
-        // When the account switcher gets enabled, we have atleast 1 account in the app and are online
-        waitForReady(object: app.buttons["LoadedProfileButton"], timeout: TestConstants.timeoutLong)
+        waitForReady(object: app.tables.cells.staticTexts[room.name].firstMatch, timeout: TestConstants.timeoutLong)
     }
 
 }

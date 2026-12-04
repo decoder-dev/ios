@@ -89,8 +89,15 @@ enum UITestServer {
         try ocsRequest("POST", "\(spreedApi)/room/\(room.token)/participants", as: room.owner, body: ["newParticipant": user.username, "source": "users"])
     }
 
-    static func sendMessage(_ message: String, to room: TestRoom, as user: TestUser) throws {
-        try ocsRequest("POST", "\(chatApi)/chat/\(room.token)", as: user, body: ["message": message])
+    @discardableResult
+    static func sendMessage(_ message: String, to room: TestRoom, as user: TestUser) throws -> Int? {
+        let data = try ocsRequest("POST", "\(chatApi)/chat/\(room.token)", as: user, body: ["message": message])
+        return (data as? [String: Any])?["id"] as? Int
+    }
+
+    static func reactionCount(_ reaction: String, for messageId: Int, in room: TestRoom, as user: TestUser) throws -> Int {
+        let data = try ocsRequest("GET", "\(chatApi)/reaction/\(room.token)/\(messageId)", as: user)
+        return ((data as? [String: Any])?[reaction] as? [[String: Any]])?.count ?? 0
     }
 
     static func rooms(for user: TestUser) throws -> [TestRoom] {
@@ -105,6 +112,11 @@ enum UITestServer {
     // Display names of all conversations the user is a participant of
     static func roomNames(for user: TestUser) throws -> [String] {
         try rooms(for: user).map(\.name)
+    }
+
+    static func unreadMessageCount(in room: TestRoom, as user: TestUser) throws -> Int {
+        let data = try ocsRequest("GET", "\(spreedApi)/room/\(room.token)", as: user)
+        return try XCTUnwrap((data as? [String: Any])?["unreadMessages"] as? Int)
     }
 
     static func hasTalkFeature(_ feature: String) throws -> Bool {

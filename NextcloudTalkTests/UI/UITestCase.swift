@@ -50,7 +50,7 @@ class UITestCase: XCTestCase {
     }
 
     func messageTextView(in app: XCUIApplication) -> XCUIElement {
-        return messageInputBar(in: app).textViews["Write message, @ to mention someone …"]
+        return messageInputBar(in: app).textViews["ChatMessageInput"]
     }
 
     // Does not wait for the message to be sent, what to check for (count, content) depends on the test

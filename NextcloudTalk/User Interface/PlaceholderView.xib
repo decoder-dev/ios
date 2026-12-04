@@ -14,7 +14,9 @@
                 <outlet property="contentView" destination="iN0-l3-epB" id="OnQ-or-tGk"/>
                 <outlet property="loadingView" destination="FB3-Ig-rQB" id="gOr-Ol-aYj"/>
                 <outlet property="placeholderImage" destination="VTo-Dp-QXn" id="RiU-2M-0W8"/>
+                <outlet property="placeholderBottomConstraint" destination="bOS-hV-MdP" id="Tst-8D-wPv"/>
                 <outlet property="placeholderTextView" destination="pmx-ec-gNw" id="YIT-Hn-RsI"/>
+                <outlet property="placeholderTopConstraint" destination="ygl-nN-far" id="JDE-aN-qcU"/>
                 <outlet property="placeholderView" destination="Vla-vD-TGa" id="56h-KR-IJ3"/>
             </connections>
         </placeholder>

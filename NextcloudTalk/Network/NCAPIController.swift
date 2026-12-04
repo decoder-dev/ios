@@ -306,8 +306,10 @@ class NCAPIController: NSObject, NKCommonDelegate {
     }
 
     public func getRooms(forAccount account: TalkAccount, updateStatus: Bool, modifiedSince: Int, completionBlock: @escaping (_ rooms: [[String: AnyObject]]?, _ error: OcsError?) -> Void) {
-        guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId)
-        else { return }
+        guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId) else {
+            completionBlock(nil, OcsError.genericError())
+            return
+        }
 
         var urlString = self.getRequestURL(forConversationEndpoint: "room", forAccount: account)
         let serverCapabilities = NCDatabaseManager.sharedInstance().serverCapabilities(forAccountId: account.accountId)
@@ -382,8 +384,10 @@ class NCAPIController: NSObject, NKCommonDelegate {
     }
 
     public func getListableRooms(forAccount account: TalkAccount, withSerachTerm searchTerm: String?, completionBlock: @escaping (_ rooms: [NCRoom]?, _ error: OcsError?) -> Void) {
-        guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId)
-        else { return }
+        guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId) else {
+            completionBlock(nil, OcsError.genericError())
+            return
+        }
 
         let urlString = self.getRequestURL(forConversationEndpoint: "listed-room", forAccount: account)
         var parameters: [String: Any] = [:]
@@ -919,7 +923,7 @@ class NCAPIController: NSObject, NKCommonDelegate {
     public func getSignalingSettings(for account: TalkAccount, forRoom roomToken: String?, completionBlock: @escaping (_ signalingSettings: SignalingSettings?, _ error: Error?) -> Void) -> URLSessionDataTask? {
         guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId)
         else {
-            completionBlock(nil, nil)
+            completionBlock(nil, OcsError.genericError())
             return nil
         }
 
@@ -2106,8 +2110,10 @@ class NCAPIController: NSObject, NKCommonDelegate {
 
     @discardableResult
     public func getServerCapabilities(forAccount account: TalkAccount, completionBlock: @escaping (_ serverCapabilities: [AnyHashable: Any]?, _ error: OcsError?) -> Void) -> URLSessionDataTask? {
-        guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId)
-        else { return nil }
+        guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId) else {
+            completionBlock(nil, OcsError.genericError())
+            return nil
+        }
 
         let urlString = "\(account.server)/ocs/v1.php/cloud/capabilities"
 
@@ -2223,8 +2229,10 @@ class NCAPIController: NSObject, NKCommonDelegate {
 
     @discardableResult
     public func getContacts(forAccount account: TalkAccount, forRoom room: String?, forGroupRoom groupRoom: Bool, withSearchParam searchParam: String?, completionBlock: @escaping (_ contacts: [NCUser]?, _ error: OcsError?) -> Void) -> URLSessionDataTask? {
-        guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId)
-        else { return nil }
+        guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId) else {
+            completionBlock(nil, OcsError.genericError())
+            return nil
+        }
 
         let urlString = "\(account.server)/ocs/v2.php/core/autocomplete/get"
 
@@ -3424,8 +3432,10 @@ class NCAPIController: NSObject, NKCommonDelegate {
     // MARK: - User profile
 
     public func getUserProfile(forAccount account: TalkAccount, completionBlock: @escaping (_ userProfile: [String: Any]?, _ error: OcsError?) -> Void) {
-        guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId)
-        else { return }
+        guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId) else {
+            completionBlock(nil, OcsError.genericError())
+            return
+        }
 
         let urlString = "\(account.server)/ocs/v2.php/cloud/user"
 

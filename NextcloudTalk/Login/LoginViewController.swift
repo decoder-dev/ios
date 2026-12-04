@@ -11,7 +11,7 @@ import NextcloudKit
 }
 
 @objcMembers
-class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateDelegate, DetailedOptionsSelectorTableViewControllerDelegate, AuthenticationViewControllerDelegate, QRScannerViewControllerDelegate {
+class LoginViewController: UIViewController, UITextFieldDelegate, UIGestureRecognizerDelegate, NCCertificateDelegate, DetailedOptionsSelectorTableViewControllerDelegate, AuthenticationViewControllerDelegate, QRScannerViewControllerDelegate {
 
     weak var delegate: LoginViewControllerDelegate?
 
@@ -21,6 +21,7 @@ class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateD
     private var capabilitiesRequest: URLSessionDataTask?
 
     @IBOutlet weak var appLogoImageView: UIImageView!
+    @IBOutlet weak var appNameLabel: UILabel!
     @IBOutlet weak var serverTextField: UITextField!
     @IBOutlet weak var activityIndicatorView: UIActivityIndicatorView!
     @IBOutlet weak var serverLabel: UILabel!
@@ -48,11 +49,14 @@ class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateD
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        // Login view background color
-        view.backgroundColor = UIColor(red: 0.027, green: 0.067, blue: 0.122, alpha: 1.0)
-
-        // App logo
-        self.appLogoImageView.image = UIImage(named: "loginLogo")
+        view.backgroundColor = NCAppBranding.backgroundColor()
+        appLogoImageView.image = UIImage(named: "launchscreen")
+        appLogoImageView.layer.cornerRadius = 20
+        appLogoImageView.clipsToBounds = true
+        appNameLabel.text = talkAppName
+        appNameLabel.font = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: .systemFont(ofSize: 30, weight: .bold))
+        appNameLabel.adjustsFontForContentSizeCategory = true
+        appNameLabel.textColor = .label
 
         // Server TextField
         serverTextField.delegate = self
@@ -66,21 +70,23 @@ class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateD
             serverTextField.text = domain
             serverTextField.isUserInteractionEnabled = false
         }
-        serverTextField.textColor = NCAppBranding.brandTextColor()
-        serverTextField.tintColor = NCAppBranding.brandTextColor()
-        serverTextField.layer.borderColor = NCAppBranding.brandTextColor().cgColor
+        serverTextField.textColor = .label
+        serverTextField.tintColor = NCAppBranding.elementColor()
+        serverTextField.backgroundColor = NCAppBranding.surfaceColor()
+        serverTextField.layer.borderColor = NCAppBranding.elementColor().withAlphaComponent(0.55).cgColor
         serverTextField.layer.borderWidth = 1
         serverTextField.layer.cornerRadius = 8
         serverTextField.layer.masksToBounds = true
-        let paddingView = UIView(frame: CGRect(x: 0, y: 0, width: 10, height: 40))
-        serverTextField.leftView = paddingView
+        serverTextField.leftView = UIView(frame: CGRect(x: 0, y: 0, width: 12, height: 40))
         serverTextField.leftViewMode = .always
-        serverTextField.rightView = paddingView
+        serverTextField.rightView = UIView(frame: CGRect(x: 0, y: 0, width: 42, height: 40))
         serverTextField.rightViewMode = .always
         serverTextField.attributedPlaceholder = NSAttributedString(
             string: NSLocalizedString("Server address https://…", comment: ""),
-            attributes: [.foregroundColor: NCAppBranding.brandTextColor().withAlphaComponent(0.5)])
-        serverLabel.textColor = NCAppBranding.brandTextColor()
+            attributes: [.foregroundColor: UIColor.secondaryLabel])
+        serverLabel.textColor = .secondaryLabel
+        serverLabel.font = .preferredFont(forTextStyle: .footnote)
+        serverLabel.adjustsFontForContentSizeCategory = true
         serverLabel.text = NSLocalizedString("This is the web address you use to access your server in your web browser.", comment: "")
 
         // Login button
@@ -94,36 +100,38 @@ class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateD
         importAccountButton.setTitle(NSLocalizedString("Import account", comment: ""), for: .normal)
 
         // Buttons style
-        [loginButton, qrCodeButton, importAccountButton].forEach { button in
-            button.backgroundColor = NCAppBranding.brandColor()
-            button.layer.borderColor = NCAppBranding.brandTextColor().cgColor
-            button.layer.cornerRadius = 12
-            button.layer.borderWidth = 1
-            button.clipsToBounds = true
-
-            // Highlighted style
-            button.setTitleColor(NCAppBranding.brandTextColor().withAlphaComponent(0.5), for: .highlighted)
-            if let buttonImage = button.image(for: .normal) {
-                button.setImage(buttonImage.withTintColor(NCAppBranding.brandTextColor().withAlphaComponent(0.5), renderingMode: .alwaysOriginal), for: .highlighted)
-            }
+        for button in [loginButton, qrCodeButton, importAccountButton].compactMap({ $0 }) {
+            let isPrimary = button === loginButton
+            var configuration = UIButton.Configuration.filled()
+            configuration.title = button.title(for: .normal)
+            configuration.image = button.image(for: .normal)
+            configuration.imagePadding = 10
+            configuration.titleLineBreakMode = .byWordWrapping
+            configuration.cornerStyle = .fixed
+            configuration.background.cornerRadius = 12
+            configuration.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 18, bottom: 12, trailing: 18)
+            configuration.baseBackgroundColor = isPrimary ? NCAppBranding.brandColor() : NCAppBranding.surfaceColor()
+            configuration.baseForegroundColor = isPrimary ? NCAppBranding.brandTextColor() : NCAppBranding.elementColor()
+            button.configuration = configuration
         }
 
         // Activity indicator
-        activityIndicatorView.color = NCAppBranding.brandTextColor()
+        activityIndicatorView.color = NCAppBranding.elementColor()
         activityIndicatorView.isHidden = true
 
         // Cancel button
         cancelButton.setTitle(NSLocalizedString("Cancel", comment: ""), for: .normal)
-        cancelButton.setTitleColor(NCAppBranding.brandTextColor(), for: .normal)
+        cancelButton.setTitleColor(NCAppBranding.elementColor(), for: .normal)
         cancelButton.isHidden = !(multiAccountEnabled.boolValue && NCDatabaseManager.sharedInstance().numberOfAccounts() > 0)
 
         // Check for Nextcloud Files app accounts
         checkFilesAppAccounts()
 
         // Add tap gesture recognizer to dismiss keyboard
-        view.addGestureRecognizer(
-            UITapGestureRecognizer(target: self, action: #selector(dismissKeyboard))
-        )
+        let dismissKeyboardTap = UITapGestureRecognizer(target: self, action: #selector(dismissKeyboard))
+        dismissKeyboardTap.delegate = self
+        dismissKeyboardTap.cancelsTouchesInView = false
+        view.addGestureRecognizer(dismissKeyboardTap)
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
@@ -150,6 +158,10 @@ class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateD
 
     func dismissKeyboard() {
         view.endEditing(true)
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        return touch.view?.isDescendant(of: serverTextField) != true
     }
 
     // MARK: - Login
@@ -352,7 +364,10 @@ class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateD
     // MARK: - QRScannerViewControllerDelegate
 
     func qrScanner(_ scanner: QRScannerViewController, didScanNextcloudLogin serverURL: String, user: String, password: String) {
-        NCSettingsController.sharedInstance().addNewAccount(forUser: user, withToken: password, inServer: serverURL)
+        guard NCSettingsController.sharedInstance().addNewAccount(forUser: user, withToken: password, inServer: serverURL) else {
+            presentAccountStorageError()
+            return
+        }
         delegate?.loginViewControllerDidFinish()
     }
 
@@ -372,8 +387,20 @@ class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateD
                 return
             }
 
-            NCSettingsController.sharedInstance().addNewAccount(forUser: user, withToken: permanentAppToken, inServer: serverURL)
-            self?.delegate?.loginViewControllerDidFinish()
+            guard let self else { return }
+            guard NCSettingsController.sharedInstance().addNewAccount(forUser: user, withToken: permanentAppToken, inServer: serverURL) else {
+                self.presentAccountStorageError()
+                return
+            }
+            self.delegate?.loginViewControllerDidFinish()
         }
+    }
+}
+
+extension UIViewController {
+    func presentAccountStorageError() {
+        let alert = UIAlertController(title: NSLocalizedString("Could not save the account", comment: ""), message: nil, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
+        present(alert, animated: true)
     }
 }

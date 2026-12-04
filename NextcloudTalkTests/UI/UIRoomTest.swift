@@ -124,6 +124,82 @@ final class UIRoomTest: UITestCase {
         XCTAssertFalse(try UITestServer.roomNames(for: .admin).contains(openConversationName), "Server still lists us as participant of the left conversation")
     }
 
+    func testQuickReactionAddsThumbAndCanBeRemoved() throws {
+        try XCTSkipUnless(UITestServer.hasTalkFeature("reactions"))
+        let room = try createRoom(named: uniqueName("Quick Reaction"))
+        try UITestServer.addParticipant(.alice, to: room)
+        let text = uniqueName("Double tap to react")
+        let messageId = try XCTUnwrap(UITestServer.sendMessage(text, to: room, as: .alice))
+
+        let app = launchAndLogin()
+        openConversation(room, in: app)
+        let message = app.tables.textViews[text].firstMatch
+        waitForReady(object: message).doubleTap()
+
+        let reaction = app.staticTexts["👍 1"]
+        waitForReady(object: reaction)
+        XCTAssertTrue(try waitForServer { try UITestServer.reactionCount("👍", for: messageId, in: room, as: .admin) == 1 })
+
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Quick reaction in chat"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+
+        reaction.tap()
+        XCTAssertTrue(try waitForServer { try UITestServer.reactionCount("👍", for: messageId, in: room, as: .admin) == 0 })
+        XCTAssertTrue(reaction.waitForNonExistence(timeout: TestConstants.timeoutShort))
+    }
+
+    func testCloudAttachmentOpensFileBrowser() throws {
+        let room = try createRoom(named: uniqueName("Cloud Attachments"))
+        let app = launchAndLogin()
+        openConversation(room, in: app)
+
+        let attachments = app.buttons["shareButton"]
+        waitForReady(object: attachments).tap()
+        let cloudAction = app.buttons["Cloud"]
+        waitForReady(object: cloudAction)
+
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "Chat attachment menu with Cloud"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+
+        cloudAction.tap()
+
+        let cloudBrowser = app.navigationBars["Cloud"]
+        XCTAssertTrue(cloudBrowser.waitForExistence(timeout: TestConstants.timeoutShort))
+        waitForReady(object: cloudBrowser.buttons["Cancel"]).tap()
+        waitForReady(object: attachments)
+    }
+
+    func testConversationPreviewPreservesUnreadMessages() throws {
+        let room = try createRoom(named: uniqueName("Conversation Preview"))
+        try UITestServer.addParticipant(.alice, to: room)
+        let firstMessage = uniqueName("First preview message")
+        try UITestServer.sendMessage(firstMessage, to: room, as: .alice)
+        try UITestServer.sendMessage(uniqueName("Latest preview message"), to: room, as: .alice)
+
+        let app = launchAndLogin()
+        let roomCell = app.tables.cells.staticTexts[room.name]
+        waitForReady(object: roomCell, timeout: TestConstants.timeoutLong)
+        let unread = try UITestServer.unreadMessageCount(in: room, as: .admin)
+        XCTAssertGreaterThan(unread, 0)
+
+        roomCell.press(forDuration: 1)
+        let openChat = app.buttons["Open chat"]
+        waitForReady(object: openChat)
+        XCTAssertEqual(try UITestServer.unreadMessageCount(in: room, as: .admin), unread)
+
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "Conversation history preview"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+
+        openChat.tap()
+        XCTAssertTrue(app.navigationBars["NextcloudTalk.ChatView"].waitForExistence(timeout: TestConstants.timeoutLong))
+    }
+
     func testMessageSearch() throws {
         let supportsReactions = try UITestServer.hasTalkFeature("reactions")
         let supportsMessageContext = try UITestServer.hasTalkFeature("chat-get-context")
@@ -187,7 +263,9 @@ final class UIRoomTest: UITestCase {
         }
 
         // Close the SearchController
-        app.buttons["close"].tap()
+        if app.tables["ConversationSearchResults"].exists {
+            waitForEitherElementToExist(app.buttons["Close"], app.buttons["Cancel"], TestConstants.timeoutShort).tap()
+        }
     }
 
     func testShareImage() throws {
@@ -365,7 +443,7 @@ final class UIRoomTest: UITestCase {
         // Check that there's no activity indicator
         XCTAssertEqual(app.activityIndicators.count, 0)
 
-        let shareButton = app.buttons["Share a file from your Nextcloud"]
+        let shareButton = app.buttons["shareButton"]
         XCTAssert(!shareButton.exists)
 
         assertNoMessageInput(in: app)

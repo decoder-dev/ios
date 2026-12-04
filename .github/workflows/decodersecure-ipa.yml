@@ -24,7 +24,7 @@ permissions:
 jobs:
   ipa:
     name: Archive and package unsigned IPA
-    runs-on: macos-15
+    runs-on: macos-15-intel
 
     steps:
       - name: Checkout app
@@ -85,6 +85,8 @@ jobs:
           mkdir -p build/ipa/Payload
           cp -R build/DecoderSecure.xcarchive/Products/Applications/NextcloudTalk.app build/ipa/Payload/
           test -x build/ipa/Payload/NextcloudTalk.app/NextcloudTalk
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' build/ipa/Payload/NextcloudTalk.app/Info.plist)" = DecoderSecure
+          test -f build/ipa/Payload/NextcloudTalk.app/AppIcon60x60@2x.png
           cd build/ipa
           zip -qry ../DecoderSecure-unsigned.ipa Payload
 

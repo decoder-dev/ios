@@ -30,23 +30,18 @@ extension XCTestCase {
     @discardableResult
     func waitForEitherElementToExist(_ elementA: XCUIElement, _ elementB: XCUIElement, _ timeout: TimeInterval) -> XCUIElement {
         let startTime = NSDate.timeIntervalSinceReferenceDate
-        while !(elementA.exists && elementA.isHittable) && !(elementB.exists && elementB.isHittable) { // while neither element exists
-            if NSDate.timeIntervalSinceReferenceDate - startTime > timeout {
-                XCTFail("Timed out waiting for either element to exist.")
-                break
+        while NSDate.timeIntervalSinceReferenceDate - startTime <= timeout {
+            if elementA.exists && elementA.isHittable {
+                return elementA
+            }
+            if elementB.exists && elementB.isHittable {
+                return elementB
             }
             usleep(200_000)
         }
 
-        if elementA.exists {
-            return elementA
-        }
-
-        if !elementB.exists {
-            XCTFail("Unknown failure while waiting for either element to exist.")
-        }
-
-        return elementB
+        XCTFail("Timed out waiting for either element to become hittable.")
+        return elementA
     }
 
     @discardableResult
@@ -64,15 +59,15 @@ extension XCTestCase {
 
     // Starts with only the test account configured, independent of what previous tests left behind
     @discardableResult
-    func launchAndLogin() -> XCUIApplication {
+    func launchAndLogin(as user: TestUser = .admin, additionalArguments: [String] = []) -> XCUIApplication {
         let app = launchApp(with: [
             "-TestAccountServer", TestConstants.server,
-            "-TestAccountUser", TestConstants.username,
-            "-TestAccountPassword", TestConstants.password
-        ])
+            "-TestAccountUser", user.username,
+            "-TestAccountPassword", user.password
+        ] + additionalArguments)
 
         // When the account switcher gets enabled, we have atleast 1 account in the app and are online
-        waitForReady(object: app.buttons["LoadedProfileButton"], timeout: TestConstants.timeoutLong)
+        waitForReady(object: app.buttons["User profile and settings"], timeout: TestConstants.timeoutLong)
 
         return app
     }
