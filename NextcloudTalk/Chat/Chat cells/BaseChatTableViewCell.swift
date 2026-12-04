@@ -85,7 +85,7 @@ public let voiceMessageCellPlayerWidth = 252.0
 public let pollMessageCellIdentifier = "pollMessageCellIdentifier"
 public let pollGroupedMessageCellIdentifier = "pollGroupedMessageCellIdentifier"
 
-class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, ReactionsViewDelegate, UIGestureRecognizerDelegate {
+class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, ReactionsViewDelegate {
 
     public static let nibName = "BaseChatTableViewCell"
 
@@ -93,6 +93,14 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
 
     public weak var delegate: BaseChatTableViewCellDelegate?
     var onQuickReaction: ((NCChatMessage) -> Void)?
+
+    private lazy var quickReactionTap: UITapGestureRecognizer = {
+        let gesture = UITapGestureRecognizer(target: self, action: #selector(didDoubleTapMessage))
+        gesture.numberOfTapsRequired = 2
+        gesture.cancelsTouchesInView = false
+        gesture.delegate = self
+        return gesture
+    }()
 
     @IBOutlet weak var avatarButton: AvatarButton!
     @IBOutlet weak var titleLabel: UILabel!
@@ -255,14 +263,14 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
         self.referencePart.isHidden = true
         self.reactionPart.isHidden = true
 
-        let quickReactionTap = UITapGestureRecognizer(target: self, action: #selector(didDoubleTapMessage))
-        quickReactionTap.numberOfTapsRequired = 2
-        quickReactionTap.cancelsTouchesInView = false
-        quickReactionTap.delegate = self
         self.messageBodyView.addGestureRecognizer(quickReactionTap)
     }
 
-    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+    override func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard gestureRecognizer === quickReactionTap else {
+            return super.gestureRecognizer(gestureRecognizer, shouldReceive: touch)
+        }
+
         // Links, code blocks and attachment controls receive their own touches.
         // Plain text lets the touch fall through to its containing view.
         return onQuickReaction != nil && messageTextView?.superview === messageBodyView && touch.view === messageBodyView
