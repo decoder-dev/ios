@@ -138,8 +138,8 @@ final class UIRoomTest: UITestCase {
         XCTAssertGreaterThan(unread, 0)
 
         roomCell.press(forDuration: 1)
-        let previewMessage = app.staticTexts[firstMessage]
-        XCTAssertTrue(previewMessage.waitForExistence(timeout: TestConstants.timeoutLong))
+        let openChat = app.buttons["Open chat"]
+        waitForReady(object: openChat)
         XCTAssertEqual(try UITestServer.unreadMessageCount(in: room, as: .admin), unread)
 
         let attachment = XCTAttachment(screenshot: app.screenshot())
@@ -147,7 +147,7 @@ final class UIRoomTest: UITestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
 
-        previewMessage.tap()
+        openChat.tap()
         XCTAssertTrue(app.navigationBars["NextcloudTalk.ChatView"].waitForExistence(timeout: TestConstants.timeoutLong))
     }
 

@@ -778,7 +778,6 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         guard self.searchString != searchString else { return }
         self.searchString = searchString
 
-        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(searchListableRoomsAndMessages), object: nil)
         unifiedSearchController = nil
         let search = RoomSearchRequest(term: searchString, accountId: NCDatabaseManager.sharedInstance().activeAccount().accountId)
         activeSearchRequest = searchString.isEmpty ? nil : search
@@ -788,7 +787,10 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         setLoadMoreButtonHidden(true)
 
         if activeSearchRequest != nil {
-            self.perform(#selector(searchListableRoomsAndMessages), with: nil, afterDelay: 1)
+            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(300)) { [weak self] in
+                guard let self, self.activeSearchRequest === search else { return }
+                self.searchListableRoomsAndMessages()
+            }
         }
 
         filterRooms()
@@ -816,7 +818,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         updatePlaceholderView()
     }
 
-    @objc private func searchListableRoomsAndMessages() {
+    private func searchListableRoomsAndMessages() {
         guard let request = activeSearchRequest else { return }
         let account = NCDatabaseManager.sharedInstance().activeAccount()
         guard request.accountId == account.accountId,
@@ -854,6 +856,10 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
             unifiedSearchController = NCUnifiedSearchController(account: account, searchTerm: request.term)
             group.enter()
             searchForMessagesWithCurrentSearchTerm { group.leave() }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self] in
+            guard let self, self.activeSearchRequest === request, self.resultTableViewController.searchingMessages else { return }
+            self.resultTableViewController.searchingMessages = false
         }
         group.notify(queue: .main) { [weak self] in
             guard let self, self.activeSearchRequest === request else { return }
@@ -2215,7 +2221,12 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
 
         guard rooms.indices.contains(indexPath.row) else { return nil }
         let room = rooms[indexPath.row]
-        var actions: [UIMenuElement] = []
+        let openAction = UIAction(title: NSLocalizedString("Open chat", comment: "Conversation context menu"), image: UIImage(systemName: "bubble.left")) { [weak self] _ in
+            self?.contextMenuActionBlock = { [weak self] in
+                self?.openChatFromPreview(roomId: room.internalId)
+            }
+        }
+        var actions: [UIMenuElement] = [openAction]
 
         let favImageName = room.isFavorite ? "star.slash" : "star"
         let favImage = UIImage(systemName: favImageName)?.withTintColor(.systemYellow, renderingMode: .alwaysOriginal)
@@ -2453,11 +2464,15 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         guard tableView == self.tableView, let roomId = configuration.identifier as? String else { return }
         animator.preferredCommitStyle = .dismiss
         animator.addCompletion { [weak self] in
-            guard let self, let room = self.rooms.first(where: { $0.internalId == roomId }),
-                  room.accountId == NCDatabaseManager.sharedInstance().activeAccount().accountId else { return }
-            self.removeRoomSelection()
-            NCRoomsManager.shared.startChat(inRoom: room)
+            self?.openChatFromPreview(roomId: roomId)
         }
+    }
+
+    private func openChatFromPreview(roomId: String) {
+        guard let room = rooms.first(where: { $0.internalId == roomId }),
+              room.accountId == NCDatabaseManager.sharedInstance().activeAccount().accountId else { return }
+        removeRoomSelection()
+        NCRoomsManager.shared.startChat(inRoom: room)
     }
 
     override func tableView(_ tableView: UITableView, willDisplayContextMenu configuration: UIContextMenuConfiguration, animator: UIContextMenuInteractionAnimating?) {
