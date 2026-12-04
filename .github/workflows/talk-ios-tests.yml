@@ -6,8 +6,8 @@ permissions:
   contents: read
 env:
   WORKSPACE: NextcloudTalk.xcworkspace
-  DESTINATION: platform=iOS Simulator,name=iPhone 17,OS=26.2
-  SIMULATOR_MODEL: iPhone 17
+  DESTINATION: platform=iOS Simulator,name=iPhone 16,OS=26.2
+  SIMULATOR_MODEL: iPhone 16
   SIMULATOR_VERSION: '26.2'
   SCHEME: NextcloudTalk
   XCODE_VERSION: '26.3'
@@ -16,7 +16,7 @@ env:
 jobs:
   preview:
     name: Verify chat preview, search, and empty screen
-    runs-on: macos-26
+    runs-on: macos-15-intel
     strategy:
       fail-fast: false
       matrix:
@@ -26,9 +26,6 @@ jobs:
           notificationsbranch: stable35
           phpversion: '8.3'
     steps:
-    - name: Install and run yeetd
-      run: "wget https://github.com/biscuitehh/yeetd/releases/download/1.0/yeetd-normal.pkg\nsudo installer -pkg yeetd-normal.pkg -target\
-        \ /\ndefaults write dev.biscuit.yeetd killapsd true\nyeetd & \n    \n"
     - name: Checkout app
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
