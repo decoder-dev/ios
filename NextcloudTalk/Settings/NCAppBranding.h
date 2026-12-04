@@ -38,6 +38,8 @@ extern BOOL const customNavigationLogo;
 + (UIColor *)placeholderColor;
 + (UIColor *)backgroundColor;
 + (UIColor *)surfaceColor;
++ (UIColor *)chatBubbleColorForOwnMessage:(BOOL)own NS_SWIFT_NAME(chatBubbleColor(isOwnMessage:));
++ (UIColor *)chatMetadataColorForOwnMessage:(BOOL)own NS_SWIFT_NAME(chatMetadataColor(isOwnMessage:));
 + (UIColor *)avatarPlaceholderColor;
 + (UIStatusBarStyle)statusBarStyleForBrandColor;
 + (UIStatusBarStyle)statusBarStyleForThemeColor;
