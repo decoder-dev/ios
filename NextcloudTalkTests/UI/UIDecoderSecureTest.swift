@@ -63,7 +63,7 @@ final class UIDecoderSecureTest: UITestCase {
         waitForReady(object: heart).tap()
         XCTAssertTrue(heart.isSelected)
         waitForReady(object: enabled).tap()
-        XCTAssertFalse(heart.isEnabled)
+        XCTAssertFalse(heart.isHittable)
         waitForReady(object: app.navigationBars["Quick reaction"].buttons["Settings"]).tap()
 
         waitForReady(object: quickReactionRow).tap()
