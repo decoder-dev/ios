@@ -1105,9 +1105,17 @@ private struct QuickReactionSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Toggle("React with a double tap", isOn: $enabled)
+                Toggle(
+                    "React with a double tap",
+                    isOn: Binding(
+                        get: { enabled },
+                        set: { isEnabled in
+                            enabled = isEnabled
+                            NCUserDefaults.quickReactionEnabled = isEnabled
+                        }
+                    )
+                )
                     .tint(Color(NCAppBranding.brandColor()))
-                    .onChange(of: enabled) { NCUserDefaults.quickReactionEnabled = $0 }
             } footer: {
                 Text("Double-tap a message to add this reaction. Touch and hold a message to see more reactions.")
             }
