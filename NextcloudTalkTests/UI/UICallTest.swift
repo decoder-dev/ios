@@ -18,6 +18,19 @@ final class UICallTest: UITestCase {
         let callOptionsButton = chatNavBar.buttons["Call options"]
         waitForReady(object: callOptionsButton).tap()
 
+        let cancelCallStart = app.buttons["Cancel call start"]
+        waitForReady(object: cancelCallStart)
+        let callOptionsScreenshot = XCTAttachment(screenshot: app.screenshot())
+        callOptionsScreenshot.name = "Voice and video call options"
+        callOptionsScreenshot.lifetime = .keepAlways
+        add(callOptionsScreenshot)
+        cancelCallStart.tap()
+        XCTAssertTrue(cancelCallStart.waitForNonExistence(timeout: TestConstants.timeoutShort))
+        waitForReady(object: callOptionsButton)
+        XCTAssertFalse(app.buttons["Hang up"].exists, "Cancelling call setup must leave the conversation without starting a call")
+
+        waitForReady(object: callOptionsButton).tap()
+
         waitForReady(object: app.buttons["Video call"]).tap()
 
         let hangupCallButton = app.buttons["Hang up"]

@@ -148,58 +148,47 @@ import SwiftUI
     }
 
     func setupCallOptionsBarButtonMenu(button: BarButtonItemWithActivity) {
-        let audioCallAction = UIAction(title: NSLocalizedString("Start call", comment: ""),
-                                       subtitle: NSLocalizedString("Only audio and screen shares", comment: ""),
-                                       image: UIImage(systemName: "phone")) { [unowned self] _ in
-            startCall(withVideo: false, silently: startCallSilently, button: button)
-        }
+        button.innerButton.menu = nil
+        button.innerButton.showsMenuAsPrimaryAction = false
+        button.innerButton.removeTarget(self, action: #selector(showCallOptions(_:)), for: .touchUpInside)
+        button.innerButton.addTarget(self, action: #selector(showCallOptions(_:)), for: .touchUpInside)
+    }
 
-        audioCallAction.accessibilityIdentifier = "Voice only call"
-        audioCallAction.accessibilityHint = NSLocalizedString("Double tap to start a voice only call", comment: "")
+    @objc private func showCallOptions(_ sender: UIButton) {
+        guard presentedViewController == nil else { return }
 
-        let videoCallAction = UIAction(title: NSLocalizedString("Start video call", comment: ""),
-                                       subtitle: NSLocalizedString("Audio, video and screen shares", comment: ""),
-                                       image: UIImage(systemName: "video")) { [unowned self] _ in
-            startCall(withVideo: true, silently: startCallSilently, button: button)
-        }
+        let isJoining = room.hasCall
+        let voiceTitle = NSLocalizedString(isJoining ? "Join call" : (startCallSilently ? "Start call silently" : "Start call"), comment: "")
+        let videoTitle = NSLocalizedString(isJoining ? "Join video call" : (startCallSilently ? "Start video call silently" : "Start video call"), comment: "")
+        let canCallSilently = !isJoining && NCDatabaseManager.sharedInstance().roomHasTalkCapability(.silentCall, for: room)
 
-        videoCallAction.accessibilityIdentifier = "Video call"
-        videoCallAction.accessibilityHint = NSLocalizedString("Double tap to start a video call", comment: "")
-
-        if self.room.hasCall {
-            audioCallAction.title = NSLocalizedString("Join call", comment: "")
-            videoCallAction.title = NSLocalizedString("Join video call", comment: "")
-        } else if self.startCallSilently {
-            audioCallAction.title = NSLocalizedString("Start call silently", comment: "")
-            videoCallAction.title = NSLocalizedString("Start video call silently", comment: "")
-        }
-
-        var callOptions: [UIMenuElement] = [audioCallAction, videoCallAction]
-
-        // Only show silent call option when starting a call (not when joining)
-        if NCDatabaseManager.sharedInstance().roomHasTalkCapability(.silentCall, for: self.room), !room.hasCall {
-            var silentImage = UIImage(systemName: "bell.slash")
-
-            if startCallSilently {
-                silentImage =  UIImage(systemName: "bell.slash.fill")?.withTintColor(.systemRed, renderingMode: .alwaysOriginal)
+        let sheet = ChatCallOptionsSheet(
+            conversationName: room.displayName,
+            voiceTitle: voiceTitle,
+            videoTitle: videoTitle,
+            showsSilentCallOption: canCallSilently,
+            startsSilently: startCallSilently,
+            onSilentCallChanged: { [weak self] enabled in self?.startCallSilently = enabled },
+            onVoiceCall: { [weak self] in
+                guard let self else { return }
+                self.startCall(withVideo: false, silently: self.startCallSilently, button: self.callOptionsButton)
+            },
+            onVideoCall: { [weak self] in
+                guard let self else { return }
+                self.startCall(withVideo: true, silently: self.startCallSilently, button: self.callOptionsButton)
             }
+        )
+        let controller = UIHostingController(rootView: sheet)
+        controller.modalPresentationStyle = .pageSheet
+        controller.isModalInPresentation = false
 
-            let silentCallAction = UIAction(title: NSLocalizedString("Call without notification", comment: ""),
-                                            image: silentImage) { [unowned self] _ in
-                startCallSilently.toggle()
-                setupCallOptionsBarButtonMenu(button: button)
-            }
-
-            silentCallAction.attributes = [.keepsMenuPresented]
-            silentCallAction.accessibilityIdentifier = "Call without notification"
-            silentCallAction.accessibilityHint = NSLocalizedString("Double tap to enable or disable 'Call without notification' option", comment: "")
-
-            let silentMenu = UIMenu(title: "", options: [.displayInline], children: [silentCallAction])
-            callOptions.append(silentMenu)
+        if let sheetPresentationController = controller.sheetPresentationController {
+            sheetPresentationController.detents = [.medium()]
+            sheetPresentationController.prefersGrabberVisible = true
+            sheetPresentationController.preferredCornerRadius = 28
         }
 
-        button.innerButton.menu = UIMenu(title: "", children: callOptions)
-        button.innerButton.showsMenuAsPrimaryAction = true
+        present(controller, animated: true)
     }
 
     func startCall(withVideo video: Bool, silently: Bool, button: BarButtonItemWithActivity) {
@@ -3266,5 +3255,127 @@ import SwiftUI
     public func presentationControllerShouldDismiss(_ presentationController: UIPresentationController) -> Bool {
         // Allow swipe down to dismiss
         return true
+    }
+}
+
+private struct ChatCallOptionsSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var startsSilently: Bool
+
+    let conversationName: String
+    let voiceTitle: String
+    let videoTitle: String
+    let showsSilentCallOption: Bool
+    let onSilentCallChanged: (Bool) -> Void
+    let onVoiceCall: () -> Void
+    let onVideoCall: () -> Void
+
+    init(conversationName: String,
+         voiceTitle: String,
+         videoTitle: String,
+         showsSilentCallOption: Bool,
+         startsSilently: Bool,
+         onSilentCallChanged: @escaping (Bool) -> Void,
+         onVoiceCall: @escaping () -> Void,
+         onVideoCall: @escaping () -> Void) {
+        self.conversationName = conversationName
+        self.voiceTitle = voiceTitle
+        self.videoTitle = videoTitle
+        self.showsSilentCallOption = showsSilentCallOption
+        self._startsSilently = State(initialValue: startsSilently)
+        self.onSilentCallChanged = onSilentCallChanged
+        self.onVoiceCall = onVoiceCall
+        self.onVideoCall = onVideoCall
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Call options")
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(Color(uiColor: NCAppBranding.themeTextColor()))
+                Text(conversationName)
+                    .font(.subheadline)
+                    .foregroundStyle(Color(uiColor: .secondaryLabel))
+                    .lineLimit(1)
+            }
+            .padding(.bottom, 2)
+
+            callOption(
+                title: voiceTitle,
+                subtitle: NSLocalizedString("Only audio and screen shares", comment: ""),
+                symbol: "phone.fill",
+                identifier: "Voice only call",
+                action: onVoiceCall
+            )
+
+            callOption(
+                title: videoTitle,
+                subtitle: NSLocalizedString("Audio, video and screen shares", comment: ""),
+                symbol: "video.fill",
+                identifier: "Video call",
+                action: onVideoCall
+            )
+
+            if showsSilentCallOption {
+                Toggle(isOn: $startsSilently) {
+                    Label(NSLocalizedString("Call without notification", comment: ""), systemImage: "bell.slash")
+                        .font(.body.weight(.medium))
+                }
+                .tint(Color(uiColor: NCAppBranding.elementColor()))
+                .padding(.horizontal, 4)
+                .onChange(of: startsSilently) { onSilentCallChanged($0) }
+            }
+
+            Button(NSLocalizedString("Cancel", comment: "")) {
+                dismiss()
+            }
+            .font(.body.weight(.semibold))
+            .foregroundStyle(Color(uiColor: NCAppBranding.themeTextColor()))
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .accessibilityIdentifier("Cancel call start")
+        }
+        .padding(.horizontal, 22)
+        .padding(.top, 28)
+        .padding(.bottom, 22)
+        .background(Color(uiColor: .systemBackground))
+    }
+
+    private func callOption(title: String, subtitle: String, symbol: String, identifier: String, action: @escaping () -> Void) -> some View {
+        Button {
+            dismiss()
+            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(300), execute: action)
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: symbol)
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(Color(uiColor: NCAppBranding.elementColor()))
+                    .frame(width: 44, height: 44)
+                    .background(Color(uiColor: NCAppBranding.elementColor()).opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Color(uiColor: NCAppBranding.themeTextColor()))
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(Color(uiColor: .secondaryLabel))
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 4)
+
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color(uiColor: .tertiaryLabel))
+            }
+            .padding(12)
+            .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(identifier)
     }
 }
