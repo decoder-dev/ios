@@ -59,13 +59,14 @@ final class UIDecoderSecureTest: UITestCase {
         waitForReady(object: quickReactionRow).tap()
 
         let enabled = app.switches["React with a double tap"]
+        let toggleSwitch = app.switches.matching(identifier: "React with a double tap").firstMatch
         let heart = app.buttons["QuickReactionOption-❤️"]
-        if enabled.value as? String == "0" {
-            waitForReady(object: enabled).tap()
+        if enabled.value as? String != "1" {
+            waitForReady(object: toggleSwitch).coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
         }
         waitForReady(object: heart).tap()
         XCTAssertTrue(heart.isSelected)
-        waitForReady(object: enabled).tap()
+        waitForReady(object: toggleSwitch).coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
         let disabledPredicate = NSPredicate(format: "value == %@", "0")
         expectation(for: disabledPredicate, evaluatedWith: enabled)
         waitForExpectations(timeout: TestConstants.timeoutShort)
@@ -74,7 +75,7 @@ final class UIDecoderSecureTest: UITestCase {
         waitForReady(object: app.navigationBars["Quick reaction"].buttons["Settings"]).tap()
 
         waitForReady(object: quickReactionRow).tap()
-        waitForReady(object: enabled).tap()
+        waitForReady(object: toggleSwitch).coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
         XCTAssertTrue(heart.isSelected)
         waitForReady(object: app.buttons["QuickReactionOption-👍"]).tap()
         waitForReady(object: app.navigationBars["Quick reaction"].buttons["Settings"]).tap()
