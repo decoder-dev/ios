@@ -3001,3 +3001,8 @@
 "Attachments" = "Attachments";
 "Cloud" = "Cloud";
 "Could not load cloud files." = "Could not load cloud files.";
+
+"Quick reaction" = "Quick reaction";
+"React with a double tap" = "React with a double tap";
+"Double-tap a message to add this reaction. Touch and hold a message to see more reactions." = "Double-tap a message to add this reaction. Touch and hold a message to see more reactions.";
+"Choose another emoji" = "Choose another emoji";

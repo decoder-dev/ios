@@ -48,6 +48,36 @@ final class UIDecoderSecureTest: UITestCase {
         waitForEitherElementToExist(app.buttons["Close"], app.buttons["Cancel"], TestConstants.timeoutShort).tap()
     }
 
+    func testQuickReactionSettingsKeepSelectionWhenDisabled() {
+        let app = launchAndLogin()
+        waitForReady(object: app.buttons["User profile and settings"]).tap()
+        waitForReady(object: app.buttons["Settings"]).tap()
+
+        let settings = app.navigationBars["Settings"]
+        let quickReactionRow = app.staticTexts["Quick reaction"]
+        app.scrollTo(quickReactionRow)
+        waitForReady(object: quickReactionRow).tap()
+
+        let enabled = app.switches["React with a double tap"]
+        let heart = app.buttons["QuickReactionOption-❤️"]
+        if enabled.value as? String == "0" {
+            waitForReady(object: enabled).tap()
+        }
+        waitForReady(object: heart).tap()
+        XCTAssertTrue(heart.isSelected)
+        waitForReady(object: enabled).tap()
+        app.buttons["QuickReactionOption-👍"].tap()
+        XCTAssertTrue(heart.isSelected, "A disabled quick-reaction picker must keep the current emoji")
+        waitForReady(object: app.navigationBars["Quick reaction"].buttons["Settings"]).tap()
+
+        waitForReady(object: quickReactionRow).tap()
+        waitForReady(object: enabled).tap()
+        XCTAssertTrue(heart.isSelected)
+        waitForReady(object: app.buttons["QuickReactionOption-👍"]).tap()
+        waitForReady(object: app.navigationBars["Quick reaction"].buttons["Settings"]).tap()
+        waitForReady(object: settings.buttons["Cancel"]).tap()
+    }
+
     func testDiagnosticsInDarkMode() {
         let app = launchAndLogin()
 

@@ -7,6 +7,7 @@ import UIKit
 
 struct TagFilterChip {
     static let allChipId = "all"
+    static let unreadChipId = "filter:unread"
     static let threadsChipId = "threads"
     static let archivedChipId = "archived"
 

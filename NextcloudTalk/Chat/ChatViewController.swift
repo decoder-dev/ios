@@ -2659,7 +2659,7 @@ import SwiftUI
 
     public override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = super.tableView(tableView, cellForRowAt: indexPath)
-        if let messageCell = cell as? BaseChatTableViewCell {
+        if NCUserDefaults.quickReactionEnabled, let messageCell = cell as? BaseChatTableViewCell {
             messageCell.onQuickReaction = { [weak self] message in
                 self?.addQuickReaction(to: message)
             }
@@ -2668,8 +2668,8 @@ import SwiftUI
     }
 
     private func addQuickReaction(to message: NCChatMessage) {
-        let emoji = "👍"
-        guard let (_, currentMessage) = indexPathAndMessage(forMessageId: message.messageId),
+        guard let emoji = NCUserDefaults.quickReaction,
+              let (_, currentMessage) = indexPathAndMessage(forMessageId: message.messageId),
               isMessageReactable(message: currentMessage), room.canReact,
               !currentMessage.isReactionBeingModified(emoji),
               !currentMessage.reactionsArray().contains(where: { $0.reaction == emoji && $0.userReacted })
@@ -2933,9 +2933,13 @@ import SwiftUI
     private func getReactionShortcutMenu(for message: NCChatMessage, at indexPath: IndexPath) -> UIMenu {
         var reactionActions: [UIMenuElement] = []
 
-        let frequentlyUsedEmojis = NCDatabaseManager.sharedInstance().talkAccount(forAccountId: self.account.accountId)?.frequentlyUsedEmojis ?? []
+        var frequentlyUsedEmojis = NCDatabaseManager.sharedInstance().talkAccount(forAccountId: self.account.accountId)?.frequentlyUsedEmojis ?? []
+        if let quickReaction = NCUserDefaults.quickReaction {
+            frequentlyUsedEmojis.removeAll { $0 == quickReaction }
+            frequentlyUsedEmojis.insert(quickReaction, at: 0)
+        }
 
-        for emoji in frequentlyUsedEmojis {
+        for emoji in frequentlyUsedEmojis.prefix(4) {
             // A reaction nobody used yet does not exist on the message, so it is only added by the action
             let reaction = message.reactionsArray().first(where: { $0.reaction == emoji }) ?? NCChatReaction(reaction: emoji)
 
