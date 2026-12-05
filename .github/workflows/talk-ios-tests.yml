@@ -34,7 +34,7 @@ jobs:
       with:
         persist-credentials: false
         submodules: true
-        ref: feb7790d19af304ba5f3e929d77982626f9bc53a
+        ref: cbd1e11a9456c7ca91e248e261e8ce371d8f96ad
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         path: Pods
