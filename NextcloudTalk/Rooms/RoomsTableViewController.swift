@@ -1004,7 +1004,10 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
             return TagFilterChip.archivedChipId
         }
 
-        return activeTagFilterId ?? TagFilterChip.allChipId
+        if let activeTagFilterId {
+            return activeTagFilterId
+        }
+        return activeFilter == .unread ? TagFilterChip.unreadChipId : TagFilterChip.allChipId
     }
 
     private func handleChipSelection(_ chipId: String) {
@@ -1016,13 +1019,25 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
             return
         case TagFilterChip.archivedChipId:
             // Tapping the already selected archived chip returns to the conversation list
+            if selectedChipId() == TagFilterChip.unreadChipId {
+                activeFilter = .all
+            }
             showingArchivedRooms = !showingArchivedRooms
             activeTagFilterId = nil
         case TagFilterChip.allChipId:
             showingArchivedRooms = false
             activeTagFilterId = nil
+            activeFilter = .all
+        case TagFilterChip.unreadChipId:
+            let wasSelected = selectedChipId() == TagFilterChip.unreadChipId
+            showingArchivedRooms = false
+            activeTagFilterId = nil
+            activeFilter = wasSelected ? .all : .unread
         default:
             // Tapping the already selected tag chip clears the tag filter
+            if selectedChipId() == TagFilterChip.unreadChipId {
+                activeFilter = .all
+            }
             activeTagFilterId = (activeTagFilterId == chipId) ? nil : chipId
             showingArchivedRooms = false
         }
@@ -1033,6 +1048,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         }, completion: nil)
 
         updateTagsFilterHeader()
+        configureRightBarButtonItems()
     }
 
     private func buildTagFilterChips() -> [TagFilterChip] {
@@ -1040,6 +1056,10 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         var chips = [TagFilterChip(id: TagFilterChip.allChipId, title: allChipTitle)]
 
         let visibleRooms = allRooms.filter { $0.isVisible && !$0.isArchived }
+        let unreadCount = visibleRooms.filter { $0.unreadMessages > 0 }.count
+        if unreadCount > 0 || activeFilter == .unread {
+            chips.append(TagFilterChip(id: TagFilterChip.unreadChipId, title: filterName(.unread), unreadCount: unreadCount))
+        }
 
         for tag in conversationTags where tag.type != NCConversationTagTypeOther {
             let isFavoritesTag = tag.type == NCConversationTagTypeFavorites
@@ -1205,6 +1225,7 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
 
                 self.activeFilter = filterValue
                 self.filterRooms()
+                self.updateTagsFilterHeader()
                 self.configureRightBarButtonItems()
                 self.updateMentionsIndicator()
             }

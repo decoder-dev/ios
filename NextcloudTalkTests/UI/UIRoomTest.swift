@@ -186,6 +186,12 @@ final class UIRoomTest: UITestCase {
         let unread = try UITestServer.unreadMessageCount(in: room, as: .admin)
         XCTAssertGreaterThan(unread, 0)
 
+        let unreadFilter = app.buttons["Unread"]
+        waitForReady(object: unreadFilter).tap()
+        waitForReady(object: roomCell)
+        waitForReady(object: app.buttons["All"]).tap()
+        waitForReady(object: roomCell)
+
         roomCell.press(forDuration: 1)
         let openChat = app.buttons["Open chat"]
         waitForReady(object: openChat)
