@@ -1134,6 +1134,7 @@ private struct QuickReactionSettingsView: View {
                                 }
                         }
                         .buttonStyle(.borderless)
+                        .disabled(!enabled)
                         .accessibilityAddTraits(selection == emoji ? .isSelected : [])
                         .accessibilityIdentifier("QuickReactionOption-\(emoji)")
                     }
@@ -1152,6 +1153,7 @@ private struct QuickReactionSettingsView: View {
                     )
                 )
                 .frame(minHeight: 44)
+                .disabled(!enabled)
                 .accessibilityLabel(Text("Choose another emoji"))
             } header: {
                 Text("Reactions")
