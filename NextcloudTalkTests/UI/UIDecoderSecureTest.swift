@@ -63,7 +63,8 @@ final class UIDecoderSecureTest: UITestCase {
         waitForReady(object: heart).tap()
         XCTAssertTrue(heart.isSelected)
         waitForReady(object: enabled).tap()
-        XCTAssertFalse(heart.isHittable)
+        waitForReady(object: app.buttons["QuickReactionOption-👍"]).tap()
+        XCTAssertTrue(heart.isSelected, "A disabled quick-reaction picker must keep the current emoji")
         waitForReady(object: app.navigationBars["Quick reaction"].buttons["Settings"]).tap()
 
         waitForReady(object: quickReactionRow).tap()
