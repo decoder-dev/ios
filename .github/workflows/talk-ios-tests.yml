@@ -34,7 +34,7 @@ jobs:
       with:
         persist-credentials: false
         submodules: true
-        ref: e88647b22078daacdb3f982a45768f998d892dad
+        ref: feb7790d19af304ba5f3e929d77982626f9bc53a
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         path: Pods
@@ -167,7 +167,7 @@ jobs:
         -only-testing:NextcloudTalkUITests/UIDecoderSecureTest/testQuickReactionSettingsKeepSelectionWhenDisabled \
         -only-testing:NextcloudTalkUITests/UIDecoderSecureTest/testConversationSearch \
         -only-testing:NextcloudTalkUITests/UIRoomTest/testConversationPreviewPreservesUnreadMessages \
-        -only-testing:NextcloudTalkUITests/UIRoomTest/testQuickReactionAddsThumbAndCanBeRemoved \
+        -only-testing:NextcloudTalkUITests/UIRoomTest/testQuickReactionAddsThumbAndCanBeRemoved `r`n        -only-testing:NextcloudTalkUITests/UICallTest/testCallView \\
         -resultBundlePath 'testResult.xcresult'
     - name: Upload test results
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
