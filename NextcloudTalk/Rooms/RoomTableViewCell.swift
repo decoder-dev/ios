@@ -33,8 +33,12 @@ import Foundation
             self.dateLabel.textAlignment = .right
         }
 
-        self.containerView.layer.cornerRadius = 8
+        self.containerView.layer.cornerRadius = 14
+        self.containerView.layer.cornerCurve = .continuous
         self.containerView.layer.masksToBounds = true
+        self.titleLabel.adjustsFontForContentSizeCategory = true
+        self.subtitleLabel.adjustsFontForContentSizeCategory = true
+        self.dateLabel.adjustsFontForContentSizeCategory = true
         self.selectionStyle = .none
     }
 
@@ -53,6 +57,7 @@ import Foundation
         self.accessibilityIdentifier = nil
 
         self.unreadMessagesView.setBadgeNumber(0)
+        self.unreadMessagesView.isHidden = true
         self.containerView.backgroundColor = .clear
     }
 
@@ -86,14 +91,17 @@ import Foundation
         }
 
         self.unreadMessagesView.setBadgeNumber(number)
+        self.unreadMessagesView.isHidden = number == 0
+        self.unreadMessagesView.isAccessibilityElement = number > 0
+        self.unreadMessagesView.accessibilityLabel = NSLocalizedString("Unread messages", comment: "")
+        self.unreadMessagesView.accessibilityValue = number > 0 ? number.formatted() : nil
+        self.dateLabel.textColor = number > 0 ? NCAppBranding.elementColor() : .secondaryLabel
 
         if number > 0 {
             self.titleLabel.font = UIFont.preferredFont(for: .headline, weight: .bold)
-            self.subtitleLabel.font = UIFont.preferredFont(for: .callout, weight: .bold)
             self.dateLabel.font = UIFont.preferredFont(for: .footnote, weight: .semibold)
         } else {
             self.titleLabel.font = UIFont.preferredFont(forTextStyle: .headline)
-            self.subtitleLabel.font = UIFont.preferredFont(forTextStyle: .callout)
             self.dateLabel.font = UIFont.preferredFont(forTextStyle: .footnote)
         }
     }

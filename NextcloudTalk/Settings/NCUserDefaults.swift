@@ -12,6 +12,29 @@ public class NCUserDefaults: NSObject {
     private static let includeCallsInRecentsKey = "ncIncludeCallsInRecents"
     private static let preferredCallViewModeKey = "ncPreferredCallViewMode"
     private static let speakerViewStripeHiddenKey = "ncSpeakerViewStripeHidden"
+    private static let quickReactionKey = "ncQuickReaction"
+    private static let quickReactionEnabledKey = "ncQuickReactionEnabled"
+
+    static let defaultQuickReaction = "👍"
+
+    static var quickReactionEmoji: String {
+        get {
+            return UserDefaults.standard.string(forKey: quickReactionKey) ?? defaultQuickReaction
+        }
+        set {
+            guard newValue.isSingleEmoji else { return }
+            UserDefaults.standard.set(newValue, forKey: quickReactionKey)
+        }
+    }
+
+    static var quickReactionEnabled: Bool {
+        get { UserDefaults.standard.object(forKey: quickReactionEnabledKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: quickReactionEnabledKey) }
+    }
+
+    static var quickReaction: String? {
+        return quickReactionEnabled ? quickReactionEmoji : nil
+    }
 
     public static func setPreferredCameraFlashMode(_ flashMode: Int) {
         UserDefaults.standard.set(flashMode, forKey: preferredCameraFlashModeKey)

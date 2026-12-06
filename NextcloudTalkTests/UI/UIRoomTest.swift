@@ -132,13 +132,27 @@ final class UIRoomTest: UITestCase {
         let messageId = try XCTUnwrap(UITestServer.sendMessage(text, to: room, as: .alice))
 
         let app = launchAndLogin()
+        waitForReady(object: app.buttons["User profile and settings"]).tap()
+        waitForReady(object: app.buttons["Settings"]).tap()
+        let quickReactionRow = app.staticTexts["Quick reaction"]
+        app.scrollTo(quickReactionRow)
+        waitForReady(object: quickReactionRow).tap()
+
+        let enabled = app.switches["React with a double tap"]
+        if enabled.value as? String == "0" {
+            waitForReady(object: enabled).tap()
+        }
+        waitForReady(object: app.buttons["QuickReactionOption-❤️"]).tap()
+        waitForReady(object: app.navigationBars["Quick reaction"].buttons["Settings"]).tap()
+        waitForReady(object: app.navigationBars["Settings"].buttons["Cancel"]).tap()
+
         openConversation(room, in: app)
         let message = app.tables.textViews[text].firstMatch
         waitForReady(object: message).doubleTap()
 
-        let reaction = app.staticTexts["👍 1"]
+        let reaction = app.staticTexts["❤️ 1"]
         waitForReady(object: reaction)
-        XCTAssertTrue(try waitForServer { try UITestServer.reactionCount("👍", for: messageId, in: room, as: .admin) == 1 })
+        XCTAssertTrue(try waitForServer { try UITestServer.reactionCount("❤️", for: messageId, in: room, as: .admin) == 1 })
 
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "Quick reaction in chat"
@@ -146,7 +160,7 @@ final class UIRoomTest: UITestCase {
         add(screenshot)
 
         reaction.tap()
-        XCTAssertTrue(try waitForServer { try UITestServer.reactionCount("👍", for: messageId, in: room, as: .admin) == 0 })
+        XCTAssertTrue(try waitForServer { try UITestServer.reactionCount("❤️", for: messageId, in: room, as: .admin) == 0 })
         XCTAssertTrue(reaction.waitForNonExistence(timeout: TestConstants.timeoutShort))
     }
 
@@ -185,6 +199,12 @@ final class UIRoomTest: UITestCase {
         waitForReady(object: roomCell, timeout: TestConstants.timeoutLong)
         let unread = try UITestServer.unreadMessageCount(in: room, as: .admin)
         XCTAssertGreaterThan(unread, 0)
+
+        let unreadFilter = app.buttons["Unread"]
+        waitForReady(object: unreadFilter).tap()
+        waitForReady(object: roomCell)
+        waitForReady(object: app.buttons["All"]).tap()
+        waitForReady(object: roomCell)
 
         roomCell.press(forDuration: 1)
         let openChat = app.buttons["Open chat"]

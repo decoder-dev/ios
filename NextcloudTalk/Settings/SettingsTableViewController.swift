@@ -30,6 +30,7 @@ enum AccountSettingsOptions: Int {
 enum ConfigurationSectionOption: Int {
     case kConfigurationSectionOptionVideo = 0
     case kConfigurationSectionOptionRecents
+    case kConfigurationSectionOptionQuickReaction
 }
 
 enum AdvancedSectionOption: Int {
@@ -124,6 +125,12 @@ class SettingsTableViewController: UITableViewController, UITextFieldDelegate, U
         self.adaptInterfaceForAppState(appState: NCConnectionController.shared.appState)
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        let indexPath = getIndexPathForConfigurationOption(option: .kConfigurationSectionOptionQuickReaction)
+        tableView.cellForRow(at: indexPath)?.detailTextLabel?.text = quickReactionValue
+    }
+
     override func didReceiveMemoryWarning() {
         super.didReceiveMemoryWarning()
     }
@@ -184,6 +191,8 @@ class SettingsTableViewController: UITableViewController, UITextFieldDelegate, U
 
     func getConfigurationSectionOptions() -> [Int] {
         var options = [Int]()
+
+        options.append(ConfigurationSectionOption.kConfigurationSectionOptionQuickReaction.rawValue)
 
         // Video quality
         options.append(ConfigurationSectionOption.kConfigurationSectionOptionVideo.rawValue)
@@ -771,6 +780,10 @@ class SettingsTableViewController: UITableViewController, UITextFieldDelegate, U
         let options = getConfigurationSectionOptions()
         let option = options[indexPath.row]
         switch option {
+        case ConfigurationSectionOption.kConfigurationSectionOptionQuickReaction.rawValue:
+            let picker = UIHostingController(rootView: QuickReactionSettingsView())
+            picker.title = NSLocalizedString("Quick reaction", comment: "")
+            navigationController?.pushViewController(picker, animated: true)
         case ConfigurationSectionOption.kConfigurationSectionOptionVideo.rawValue:
             self.presentVideoResoultionsSelector()
         default:
@@ -918,6 +931,10 @@ extension SettingsTableViewController {
         return cell
     }
 
+    private var quickReactionValue: String {
+        return NCUserDefaults.quickReaction ?? NSLocalizedString("Off", comment: "")
+    }
+
     func sectionConfigurationCell(for indexPath: IndexPath) -> UITableViewCell {
         let configurationCellIdentifier = "ConfigurationCellIdentifier"
 
@@ -925,6 +942,14 @@ extension SettingsTableViewController {
         let option = options[indexPath.row]
 
         switch option {
+        case ConfigurationSectionOption.kConfigurationSectionOptionQuickReaction.rawValue:
+            let cell: SettingsTableViewCell = tableView.dequeueOrCreateCell(withIdentifier: "QuickReactionSettingCell", style: .value1)
+            cell.textLabel?.text = NSLocalizedString("Quick reaction", comment: "")
+            cell.setSettingsImage(image: UIImage(systemName: "hand.thumbsup")?.applyingSymbolConfiguration(iconConfiguration))
+            cell.detailTextLabel?.text = quickReactionValue
+            cell.accessoryType = .disclosureIndicator
+            return cell
+
         case ConfigurationSectionOption.kConfigurationSectionOptionVideo.rawValue:
             let cell: SettingsTableViewCell = tableView.dequeueOrCreateCell(withIdentifier: configurationCellIdentifier, style: .default)
             cell.textLabel?.text = NSLocalizedString("Video quality", comment: "")
@@ -1068,5 +1093,86 @@ extension SettingsTableViewController {
         for account in talkAccounts {
             self.totalFileCacheSize += Int(NCChatFileController(account: account).getDiskUsage())
         }
+    }
+}
+
+private struct QuickReactionSettingsView: View {
+    @State private var selection = NCUserDefaults.quickReactionEmoji
+    @State private var enabled = NCUserDefaults.quickReactionEnabled
+
+    private let choices = [NCUserDefaults.defaultQuickReaction, "❤️", "😂", "🔥", "🎉", "👏", "😍", "🤔"]
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle(
+                    "React with a double tap",
+                    isOn: Binding(
+                        get: { enabled },
+                        set: { isEnabled in
+                            enabled = isEnabled
+                            NCUserDefaults.quickReactionEnabled = isEnabled
+                        }
+                    )
+                )
+                    .tint(Color(NCAppBranding.brandColor()))
+            } footer: {
+                Text("Double-tap a message to add this reaction. Touch and hold a message to see more reactions.")
+            }
+
+            Section {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 52), spacing: 8)], spacing: 8) {
+                    ForEach(choices, id: \.self) { emoji in
+                        Button {
+                            select(emoji)
+                        } label: {
+                            Text(emoji)
+                                .font(.title2)
+                                .frame(maxWidth: .infinity, minHeight: 52)
+                                .background(selection == emoji ? Color(NCAppBranding.chatBubbleColor(isOwnMessage: true)) : Color(uiColor: .tertiarySystemFill),
+                                            in: RoundedRectangle(cornerRadius: 13))
+                                .overlay(alignment: .topTrailing) {
+                                    if selection == emoji {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .font(.caption)
+                                            .foregroundStyle(Color(NCAppBranding.elementColor()))
+                                            .padding(4)
+                                            .accessibilityHidden(true)
+                                    }
+                                }
+                        }
+                        .buttonStyle(.borderless)
+                        .disabled(!enabled)
+                        .accessibilityAddTraits(selection == emoji ? .isSelected : [])
+                        .accessibilityIdentifier("QuickReactionOption-\(emoji)")
+                    }
+                }
+                .padding(.vertical, 4)
+
+                SingleEmojiTextFieldWrapper(
+                    placeholder: NSLocalizedString("Choose another emoji", comment: ""),
+                    text: Binding(
+                        get: { choices.contains(selection) ? "" : selection },
+                        set: { emoji in
+                            if emoji.isSingleEmoji {
+                                select(emoji)
+                            }
+                        }
+                    )
+                )
+                .frame(minHeight: 44)
+                .disabled(!enabled)
+                .accessibilityLabel(Text("Choose another emoji"))
+            } header: {
+                Text("Reactions")
+            }
+            .disabled(!enabled)
+        }
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func select(_ emoji: String) {
+        NCUserDefaults.quickReactionEmoji = emoji
+        selection = NCUserDefaults.quickReactionEmoji
     }
 }

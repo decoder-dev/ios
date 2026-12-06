@@ -48,6 +48,40 @@ final class UIDecoderSecureTest: UITestCase {
         waitForEitherElementToExist(app.buttons["Close"], app.buttons["Cancel"], TestConstants.timeoutShort).tap()
     }
 
+    func testQuickReactionSettingsKeepSelectionWhenDisabled() {
+        let app = launchAndLogin()
+        waitForReady(object: app.buttons["User profile and settings"]).tap()
+        waitForReady(object: app.buttons["Settings"]).tap()
+
+        let settings = app.navigationBars["Settings"]
+        let quickReactionRow = app.staticTexts["Quick reaction"]
+        app.scrollTo(quickReactionRow)
+        waitForReady(object: quickReactionRow).tap()
+
+        let enabled = app.switches["React with a double tap"]
+        let toggleSwitch = app.switches.matching(identifier: "React with a double tap").firstMatch
+        let heart = app.buttons["QuickReactionOption-❤️"]
+        if enabled.value as? String != "1" {
+            waitForReady(object: toggleSwitch).coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+        }
+        waitForReady(object: heart).tap()
+        XCTAssertTrue(heart.isSelected)
+        waitForReady(object: toggleSwitch).coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+        let disabledPredicate = NSPredicate(format: "value == %@", "0")
+        expectation(for: disabledPredicate, evaluatedWith: enabled)
+        waitForExpectations(timeout: TestConstants.timeoutShort)
+        app.buttons["QuickReactionOption-👍"].tap()
+        XCTAssertTrue(heart.isSelected, "A disabled quick-reaction picker must keep the current emoji")
+        waitForReady(object: app.navigationBars["Quick reaction"].buttons["Settings"]).tap()
+
+        waitForReady(object: quickReactionRow).tap()
+        waitForReady(object: toggleSwitch).coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+        XCTAssertTrue(heart.isSelected)
+        waitForReady(object: app.buttons["QuickReactionOption-👍"]).tap()
+        waitForReady(object: app.navigationBars["Quick reaction"].buttons["Settings"]).tap()
+        waitForReady(object: settings.buttons["Cancel"]).tap()
+    }
+
     func testDiagnosticsInDarkMode() {
         let app = launchAndLogin()
 

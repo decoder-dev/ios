@@ -11,7 +11,12 @@ class MessageSeparatorTableViewCell: UITableViewCell {
 
     public weak var delegate: MessageSeparatorTableViewCellDelegate?
 
-    public var messageId: Int = 0
+    public var messageId: Int = 0 {
+        didSet {
+            let isUnread = messageId == Self.unreadMessagesSeparatorId || messageId == Self.unreadMessagesWithSummarySeparatorId
+            separatorLabel.textColor = isUnread ? NCAppBranding.elementColor() : .secondaryLabel
+        }
+    }
 
     public static let identifier = "MessageSeparatorCellIdentifier"
 
@@ -29,8 +34,9 @@ class MessageSeparatorTableViewCell: UITableViewCell {
         label.backgroundColor = .clear
         label.isUserInteractionEnabled = false
         label.numberOfLines = 1
-        label.font = .preferredFont(forTextStyle: .body)
-        label.textColor = .label
+        label.font = .preferredFont(for: .subheadline, weight: .semibold)
+        label.adjustsFontForContentSizeCategory = true
+        label.textColor = .secondaryLabel
 
         return label
     }()
