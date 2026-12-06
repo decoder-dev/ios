@@ -36,49 +36,42 @@ class NCKeyChainController: NSObject {
         return keychain.string(forKey: key) ?? appKeychain.string(forKey: key)
     }
 
-    func setPushNotificationPublicKey(_ publicKey: Data, forAccountId accountId: String) {
-        keychain.setData(publicKey, forKey: "\(NCKeyChainController.pushNotificationPublicKey)-\(accountId)")
+    func storePushNotificationKeyPair(_ keyPair: NCPushNotificationKeyPair, forAccountId accountId: String) -> Bool {
+        let publicKey = "\(Self.pushNotificationPublicKey)-\(accountId)"
+        let privateKey = "\(Self.pushNotificationPrivateKey)-\(accountId)"
+        guard keychain.setData(keyPair.publicKey, forKey: publicKey), keychain.setData(keyPair.privateKey, forKey: privateKey) else {
+            keychain.removeItem(forKey: publicKey)
+            keychain.removeItem(forKey: privateKey)
+            return false
+        }
+        return true
     }
 
     func pushNotificationPublicKey(forAccountId accountId: String) -> Data? {
         return keychain.data(forKey: "\(NCKeyChainController.pushNotificationPublicKey)-\(accountId)")
     }
 
-    func setPushNotificationPrivateKey(_ privateKey: Data, forAccountId accountId: String) {
-        keychain.setData(privateKey, forKey: "\(NCKeyChainController.pushNotificationPrivateKey)-\(accountId)")
-    }
-
     func pushNotificationPrivateKey(forAccountId accountId: String) -> Data? {
         return keychain.data(forKey: "\(NCKeyChainController.pushNotificationPrivateKey)-\(accountId)")
     }
 
-    // Empty when no push token is stored, which is what the server received before as well
-    func pushTokenSHA512() -> String {
-        guard let token = combinedPushToken() else { return "" }
-
+    func pushTokenSHA512(_ token: String) -> String {
         return sha512(token)
     }
 
-    func logCombinedPushToken() {
-        let normalPushToken = keychain.string(forKey: kNCNormalPushTokenKey) ?? ""
-        let pushKitToken = keychain.string(forKey: kNCPushKitTokenKey) ?? ""
+    func storePushTokens(normal: String, voIP: String?) -> Bool {
+        guard keychain.setString(normal, forKey: kNCNormalPushTokenKey) else { return false }
+        guard let voIP else { return true }
+        return keychain.setString(voIP, forKey: kNCPushKitTokenKey)
+    }
 
-        if normalPushToken.count >= 10 {
-            NCLog.log("Push notification, normal push token: \(normalPushToken.prefix(10))... length \(normalPushToken.count)")
-        } else {
-            NCLog.log("Push notification, normal push token length < 10")
-        }
-
-        if pushKitToken.count >= 10 {
-            NCLog.log("Push notification, pushKit token: \(pushKitToken.prefix(10))... length \(pushKitToken.count)")
-        } else {
-            NCLog.log("Push notification, pushKit token length < 10")
-        }
+    func removeVoIPPushToken() {
+        keychain.removeItem(forKey: kNCPushKitTokenKey)
     }
 
     func combinedPushToken() -> String? {
         guard let normalPushToken = keychain.string(forKey: kNCNormalPushTokenKey),
-              let pushKitToken = keychain.string(forKey: kNCPushKitTokenKey)
+              !normalPushToken.isEmpty
         else { return nil }
 
         if NCUtils.isiOSAppOnMac() {
@@ -87,6 +80,7 @@ class NCKeyChainController: NSObject {
             return normalPushToken
         }
 
+        guard let pushKitToken = keychain.string(forKey: kNCPushKitTokenKey), !pushKitToken.isEmpty else { return nil }
         return "\(normalPushToken) \(pushKitToken)"
     }
 

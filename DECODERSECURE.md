@@ -32,6 +32,15 @@ Workflow `.github/workflows/decodersecure-ipa.yml` запускается на `
 
 IPA не подписан Apple provisioning profile. Перед установкой на устройство его необходимо переподписать своим сертификатом и профилем, например через Xcode, `ios-deploy` или сторонний signing service.
 
+## Push-уведомления для сообщений и звонков
+
+1. В Apple Developer включите Push Notifications для явного App ID `com.decoder.Talk`. При подписи используйте профиль этого App ID с `aps-environment` и сохраните группу `group.com.decoder.Talk` для приложения и расширения уведомлений. Проверьте подписанную сборку на iPhone.
+2. Подключите HTTPS-прокси, который поддерживает Nextcloud Notifications push v2 и отправляет в APNs от имени этого App ID. Для входящих звонков он должен поддерживать VoIP и topic `com.decoder.Talk.voip`. Окружение APNs прокси должно соответствовать профилю подписи. Храните ключ APNs на прокси.
+3. Укажите базовый HTTPS URL прокси в переменной репозитория Actions `DECODERSECURE_PUSH_PROXY_URL` или передайте одноимённую настройку Xcode при сборке. Приложение передаст этот адрес серверу Nextcloud при регистрации. В сборке без адреса подписка на доставку отключена.
+4. На подписанной сборке откройте приложение, разрешите уведомления и войдите. В журнале проверьте получение токенов APNs и PushKit и подтверждение подписки у Nextcloud и прокси. С другого аккаунта отправьте сообщение и сделайте входящий звонок, пока iPhone заблокирован.
+
+[Регистрация в APNs](https://developer.apple.com/documentation/usernotifications/registering-your-app-with-apns) · [Протокол Nextcloud Notifications push v2](https://github.com/nextcloud/notifications/blob/master/docs/push-v2.md)
+
 ## Universal Link
 
 Custom scheme `decodersecure://authorize` работает без Team ID.

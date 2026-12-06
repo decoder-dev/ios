@@ -27,7 +27,6 @@ NSString * const copyright = @"© 2026 DecoderSecure";
 NSString * const bundleIdentifier = @"com.decoder.Talk";
 NSString * const groupIdentifier = @"group.com.decoder.Talk";
 NSString * const appsGroupIdentifier = @"group.com.nextcloud.apps";
-NSString * const pushNotificationServer = @"https://push-notifications.nextcloud.com";
 NSString * const privacyURL = @"https://202.49.176.64.sslip.io";
 BOOL const isBrandedApp = YES;
 BOOL const multiAccountEnabled = NO;

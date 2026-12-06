@@ -12,6 +12,8 @@
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
 	<string>DecoderSecure</string>
+	<key>DecoderSecurePushProxyURL</key>
+	<string>$(DECODERSECURE_PUSH_PROXY_URL)</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
