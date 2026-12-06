@@ -23,9 +23,7 @@ class DateHeaderView: UITableViewHeaderFooterView {
 
     public let titleLabel = PaddedLabel()
 
-    // UIKit does not adapt our colors below the navigation bar, so the label brings its own background
     private let labelBackgroundView = UIView()
-    private var labelGlassView: UIVisualEffectView?
 
     override init(reuseIdentifier: String?) {
         super.init(reuseIdentifier: reuseIdentifier)
@@ -47,18 +45,10 @@ class DateHeaderView: UITableViewHeaderFooterView {
         titleLabel.textAlignment = .center
         titleLabel.font = DateHeaderView.labelFont
         titleLabel.adjustsFontForContentSizeCategory = true
-        titleLabel.textColor = .secondaryLabel
+        titleLabel.textColor = .label
 
         labelBackgroundView.clipsToBounds = true
-
-        if #available(iOS 26.0, *) {
-            // A flat color is adjusted until it equals the text color when the header touches the navigation
-            // bar, glass stays legible, but animates itself in when created, so these views have to be reused
-            labelGlassView = labelBackgroundView.addGlassView()
-            labelGlassView?.layer.masksToBounds = true
-        } else {
-            labelBackgroundView.backgroundColor = .secondarySystemGroupedBackground
-        }
+        labelBackgroundView.backgroundColor = .secondarySystemGroupedBackground
 
         addSubview(labelBackgroundView)
         addSubview(titleLabel)
@@ -70,11 +60,7 @@ class DateHeaderView: UITableViewHeaderFooterView {
     override func layoutSubviews() {
         super.layoutSubviews()
 
-        // Set here, the height depends on the font size. Glass draws its own edges, so clipping it is not enough
-        let cornerRadius = labelBackgroundView.bounds.height / 2
-
-        labelBackgroundView.layer.cornerRadius = cornerRadius
-        labelGlassView?.layer.cornerRadius = cornerRadius
+        labelBackgroundView.layer.cornerRadius = labelBackgroundView.bounds.height / 2
     }
 
     private func setupConstraints() {

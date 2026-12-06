@@ -3401,14 +3401,44 @@ import Toast
 
         self.setTemporaryReaction(reaction: reaction, withState: .removing, toMessage: message)
 
-        NCAPIController.sharedInstance().removeReaction(reaction, fromMessage: message.messageId, inRoom: self.room.token, forAccount: self.account) { _, error in
-            if error != nil {
-                NotificationPresenter.shared().present(text: NSLocalizedString("An error occurred while removing a reaction from a message", comment: ""), dismissAfterDelay: 5.0, includedStyle: .error)
-                self.removeTemporaryReaction(reaction: reaction, forMessageId: message.messageId)
-            } else {
+        NCAPIController.sharedInstance().removeReaction(reaction, fromMessage: message.messageId, inRoom: self.room.token, forAccount: self.account) { [weak self] _, error in
+            guard let self else { return }
+            guard let error else {
                 self.setTemporaryReaction(reaction: reaction, withState: .removed, toMessage: message)
+                return
+            }
+
+            // A 404 can also mean the reaction was already removed in another session.
+            // Fetch the message before deciding whether to roll back the local removal.
+            if error.responseStatusCode == 404 {
+                self.refreshReactionAfterRemovalError(reaction, messageId: message.messageId, error: error)
+            } else {
+                self.handleReactionRemovalError(error, reaction: reaction, messageId: message.messageId)
             }
         }
+    }
+
+    private func refreshReactionAfterRemovalError(_ reaction: String, messageId: Int, error: OcsError) {
+        NCAPIController.sharedInstance().getMessageContext(inRoom: room.token, forMessageId: messageId,
+                                                           inThread: thread?.threadId ?? 0, withLimit: 1,
+                                                           forAccount: account) { [weak self] messages, _ in
+            guard let self, let (_, current) = self.indexPathAndMessage(forMessageId: messageId) else { return }
+            guard let refreshed = messages?.first(where: { $0.messageId == messageId }),
+                  !refreshed.reactionsArray().contains(where: { $0.reaction == reaction && $0.userReacted }) else {
+                self.handleReactionRemovalError(error, reaction: reaction, messageId: messageId)
+                return
+            }
+
+            current.reactionsJSONString = refreshed.reactionsJSONString
+            current.reactionsSelfJSONString = refreshed.reactionsSelfJSONString
+            self.removeTemporaryReaction(reaction: reaction, forMessageId: messageId)
+        }
+    }
+
+    private func handleReactionRemovalError(_ error: OcsError, reaction: String, messageId: Int) {
+        NCLog.log("Reaction removal failed (HTTP \(error.responseStatusCode), error \(error.underlyingError.code))")
+        NotificationPresenter.shared().present(text: NSLocalizedString("An error occurred while removing a reaction from a message", comment: ""), dismissAfterDelay: 5.0, includedStyle: .error)
+        self.removeTemporaryReaction(reaction: reaction, forMessageId: messageId)
     }
 
     func addOrRemoveReaction(reaction: String, in message: NCChatMessage) {

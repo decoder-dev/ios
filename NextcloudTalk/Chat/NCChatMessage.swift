@@ -197,7 +197,7 @@ import SwiftyAttributes
         let paragraphStyle: NSMutableParagraphStyle = NSMutableParagraphStyle()
         paragraphStyle.alignment = NSTextAlignment.center
 
-        return message.withTextColor(.tertiaryLabel).withParagraphStyle(paragraphStyle)
+        return message.withTextColor(.secondaryLabel).withParagraphStyle(paragraphStyle)
     }
 
     // TODO: Should probably be an optional?

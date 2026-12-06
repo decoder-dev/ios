@@ -2367,8 +2367,10 @@ class NCAPIController: NSObject, NKCommonDelegate {
     @nonobjc
     public func removeReaction(_ reaction: String, fromMessage messageId: Int, inRoom token: String, forAccount account: TalkAccount, completionBlock: @escaping (_ reactionsDict: [String: Any]?, _ error: OcsError?) -> Void) {
         guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId),
-              let encodedToken = token.addingPercentEncoding(withAllowedCharacters: .urlHostAllowed)
-        else { return }
+              let encodedToken = token.addingPercentEncoding(withAllowedCharacters: .urlHostAllowed) else {
+            completionBlock(nil, .genericError())
+            return
+        }
 
         let urlString = self.getRequestURL(forEndpoint: "reaction/\(encodedToken)/\(messageId)", withAPIType: .reactions, forAccount: account)
 
@@ -2946,8 +2948,10 @@ class NCAPIController: NSObject, NKCommonDelegate {
 
     public func getMessageContext(inRoom token: String, forMessageId messageId: Int, inThread threadId: Int, withLimit limit: Int = 50, forAccount account: TalkAccount, completionBlock: @escaping (_ messages: [NCChatMessage]?, _ error: OcsError?) -> Void) {
         guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId),
-              let encodedToken = token.addingPercentEncoding(withAllowedCharacters: .urlHostAllowed)
-        else { return }
+              let encodedToken = token.addingPercentEncoding(withAllowedCharacters: .urlHostAllowed) else {
+            completionBlock(nil, .genericError())
+            return
+        }
 
         let urlString = self.getRequestURL(forEndpoint: "chat/\(encodedToken)/\(messageId)/context", withAPIType: .chat, forAccount: account)
 
