@@ -10,6 +10,10 @@
 - Добавлены `decodersecure://authorize` и Universal Link `https://202.49.176.64.sslip.io/login?platform=ios`.
 - Добавлены unit-тесты `NCAuthorizationLinkTests`.
 
+## Уведомления без подписи APNs
+
+[Подключение Bark к серверу Nextcloud](server/README-bark.md) для уведомлений о сообщениях и входящих звонках на заблокированном iPhone.
+
 ## Сборка
 
 1. Выполните `pod install` на Mac с CocoaPods.
