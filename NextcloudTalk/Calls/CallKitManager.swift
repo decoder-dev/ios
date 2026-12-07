@@ -511,6 +511,7 @@ public class CallKitManager: NSObject, CXProviderDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
                 guard let self, self.calls[callUUID] != nil else { return }
 
+                NCLog.log("Requesting an outgoing CallKit transaction")
                 self.callController.request(transaction) { [weak self] error in
                     DispatchQueue.main.async {
                         guard let self else { return }
@@ -614,10 +615,12 @@ public class CallKitManager: NSObject, CXProviderDelegate {
 
     public func provider(_ provider: CXProvider, perform action: CXStartCallAction) {
         guard let call = self.calls[action.callUUID], let uuid = call.uuid, let update = call.update else {
+            NCLog.log("Ignoring a CallKit start action for a call that is no longer pending")
             action.fail()
             return
         }
 
+        NCLog.log("Starting outgoing call after CallKit provider action")
         self.provider.reportCall(with: uuid, updated: update)
         provider.reportOutgoingCall(with: uuid, startedConnectingAt: Date())
         let userInfo: [String: Any] = [

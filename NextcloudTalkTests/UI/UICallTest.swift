@@ -35,6 +35,14 @@ final class UICallTest: UITestCase {
         waitForReady(object: app.buttons["Video call"]).tap()
 
         let hangupCallButton = app.buttons["Hang up"]
+        if !hangupCallButton.waitForExistence(timeout: TestConstants.timeoutShort) {
+            let failureScreenshot = XCTAttachment(screenshot: app.screenshot())
+            failureScreenshot.name = "Screen after choosing video call"
+            failureScreenshot.lifetime = .keepAlways
+            add(failureScreenshot)
+            XCTFail("The video call did not appear. Application UI: \(app.debugDescription)")
+            return
+        }
         waitForReady(object: hangupCallButton)
         XCTAssertTrue(try waitForServer { try UITestServer.hasActiveCall(in: room) })
 
