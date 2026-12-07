@@ -1,0 +1,20 @@
+name: Check DecoderSecure server reachability
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  public-endpoints:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check the Nextcloud status and signaling endpoints
+        run: |
+          set -euo pipefail
+          base=https://202.49.176.64.sslip.io
+          curl -fsS --retry 2 --connect-timeout 5 --max-time 12 "$base/status.php" | jq -e '{installed,maintenance,needsDbUpgrade}'
+          curl -fsS --retry 2 --connect-timeout 5 --max-time 12 "$base/standalone-signaling/api/v1/welcome" | jq -e '{nextcloudTalkServerResponse: has("nextcloud-spreed-signaling")}'
+
