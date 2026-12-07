@@ -672,6 +672,7 @@
 
 /* No comment provided by engineer. */
 "Connecting to the call …" = "Connecting to the call …";
+"Reconnecting to the call …" = "Reconnecting to the call …";
 
 /* No comment provided by engineer. */
 "Contact access" = "Contact access";

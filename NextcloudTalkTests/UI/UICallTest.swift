@@ -45,6 +45,16 @@ final class UICallTest: UITestCase {
         }
         waitForReady(object: hangupCallButton)
         XCTAssertTrue(try waitForServer { try UITestServer.hasActiveCall(in: room) })
+        let waitingStatus = app.staticTexts["callWaitingStatus"]
+        XCTAssertTrue(waitingStatus.waitForExistence(timeout: TestConstants.timeoutShort))
+        XCTAssertEqual(waitingStatus.label, "Waiting for others to join call …")
+        XCTAssertGreaterThanOrEqual(app.buttons["Microphone"].frame.height, 44)
+        XCTAssertGreaterThanOrEqual(hangupCallButton.frame.height, 52)
+
+        let waitingScreen = XCTAttachment(screenshot: app.screenshot())
+        waitingScreen.name = "Video call waiting screen"
+        waitingScreen.lifetime = .keepAlways
+        add(waitingScreen)
 
         let moreMenuButton = app.buttons["moreMenuButton"]
         XCTAssert(moreMenuButton.waitForExistence(timeout: TestConstants.timeoutShort))
