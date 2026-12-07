@@ -22,13 +22,13 @@ public class NCChatTitleView: UIView {
     public private(set) var longPressGestureRecognizer: UILongPressGestureRecognizer!
 
     private var titleFont: UIFont {
-        let size = UIFontMetrics(forTextStyle: .headline).scaledValue(for: 16, maximumPointSize: 25, compatibleWith: traitCollection)
-        return .systemFont(ofSize: size, weight: .semibold)
+        let metrics = UIFontMetrics(forTextStyle: .headline)
+        return metrics.scaledFont(for: .systemFont(ofSize: 16, weight: .semibold), maximumPointSize: 25, compatibleWith: traitCollection)
     }
 
     private var subtitleFont: UIFont {
-        let size = UIFontMetrics(forTextStyle: .footnote).scaledValue(for: 13, maximumPointSize: 16, compatibleWith: traitCollection)
-        return .systemFont(ofSize: size)
+        let metrics = UIFontMetrics(forTextStyle: .footnote)
+        return metrics.scaledFont(for: .systemFont(ofSize: 13), maximumPointSize: 16, compatibleWith: traitCollection)
     }
 
     public override init(frame: CGRect) {
