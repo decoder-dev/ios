@@ -131,20 +131,8 @@ final class UIRoomTest: UITestCase {
         let text = uniqueName("Double tap to react")
         let messageId = try XCTUnwrap(UITestServer.sendMessage(text, to: room, as: .alice))
 
-        let app = launchAndLogin()
-        waitForReady(object: app.buttons["User profile and settings"]).tap()
-        waitForReady(object: app.buttons["Settings"]).tap()
-        let quickReactionRow = app.staticTexts["Quick reaction"]
-        app.scrollTo(quickReactionRow)
-        waitForReady(object: quickReactionRow).tap()
-
-        let enabled = app.switches["React with a double tap"]
-        if enabled.value as? String == "0" {
-            waitForReady(object: enabled).tap()
-        }
-        waitForReady(object: app.buttons["QuickReactionOption-❤️"]).tap()
-        waitForReady(object: app.navigationBars["Quick reaction"].buttons["Settings"]).tap()
-        waitForReady(object: app.navigationBars["Settings"].buttons["Cancel"]).tap()
+        // The settings flow is covered in UIDecoderSecureTest. Set the preference without opening the menu here.
+        let app = launchAndLogin(additionalArguments: ["-ncQuickReaction", "❤️", "-ncQuickReactionEnabled", "YES"])
 
         openConversation(room, in: app)
         let message = app.tables.textViews[text].firstMatch
