@@ -11,6 +11,13 @@ name: Run DecoderSecure iOS QA
           - full
           - server
         default: chats-and-calls
+      mac:
+        description: macOS runner
+        type: choice
+        options:
+          - macos-26
+          - macos-15-intel
+        default: macos-26
 permissions:
   contents: read
 env:
@@ -40,7 +47,7 @@ jobs:
         exit "$result"
   simulator:
     if: ${{ inputs.scope != 'server' }}
-    runs-on: macos-26
+    runs-on: ${{ inputs.mac }}
     strategy:
       fail-fast: false
       matrix:
@@ -87,6 +94,18 @@ jobs:
       uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90
       with:
         xcode-version: ${{ env.XCODE_VERSION }}
+    - name: Install iOS Simulator runtime on the Intel runner
+      if: ${{ inputs.mac == 'macos-15-intel' }}
+      run: |
+        runtime_id="com.apple.CoreSimulator.SimRuntime.iOS-${SIMULATOR_VERSION//./-}"
+        if ! xcrun simctl list runtimes --json | jq -e --arg id "$runtime_id" \
+          '.runtimes[] | select(.identifier == $id and .isAvailable)' >/dev/null; then
+          xcodebuild -downloadPlatform iOS -buildVersion "$SIMULATOR_VERSION" -architectureVariant universal
+        fi
+        if ! xcrun simctl list devices --json | jq -e --arg id "$runtime_id" --arg model "$SIMULATOR_MODEL" \
+          '.devices[$id][]? | select(.name == $model and .isAvailable)' >/dev/null; then
+          xcrun simctl create "$SIMULATOR_MODEL" com.apple.CoreSimulator.SimDeviceType.iPhone-17 "$runtime_id"
+        fi
     - name: Build NextcloudTalk iOS for testing
       run: |
         set -o pipefail && \
