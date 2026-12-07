@@ -39,6 +39,8 @@ import Foundation
         self.titleLabel.adjustsFontForContentSizeCategory = true
         self.subtitleLabel.adjustsFontForContentSizeCategory = true
         self.dateLabel.adjustsFontForContentSizeCategory = true
+        self.subtitleLabel.lineBreakMode = .byTruncatingTail
+        self.dateLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         self.selectionStyle = .none
     }
 
@@ -79,8 +81,8 @@ import Foundation
     }
 
     public func setUnread(messages number: Int, mentioned: Bool, groupMentioned: Bool) {
-        self.unreadMessagesView.badgeColor = NCAppBranding.themeColor()
-        self.unreadMessagesView.badgeTextColor = NCAppBranding.themeTextColor()
+        self.unreadMessagesView.badgeColor = NCAppBranding.brandColor()
+        self.unreadMessagesView.badgeTextColor = NCAppBranding.brandTextColor()
 
         if mentioned {
             self.unreadMessagesView.badgeHighlightStyle = .important

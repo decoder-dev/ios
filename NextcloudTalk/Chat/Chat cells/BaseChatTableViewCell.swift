@@ -44,7 +44,7 @@ public let chatBubbleCardFill = UIColor { traitCollection in
 
 public let chatBubbleCardCornerRadius = 8.0
 
-public let chatMessageCellPreviewCornerRadius = 4.0
+public let chatMessageCellPreviewCornerRadius = 10.0
 public let chatMessageCellAvatarHeight = 30.0
 
 // Message cell
@@ -472,7 +472,7 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
 
         if !reactionsArray.isEmpty {
             self.showReactionsPart()
-            self.reactionView?.updateReactions(reactions: reactionsArray)
+            self.reactionView?.updateReactions(reactions: reactionsArray, for: message.internalId)
         }
 
         // Show thread title and replies button for the thread original message (if not in a thread view)

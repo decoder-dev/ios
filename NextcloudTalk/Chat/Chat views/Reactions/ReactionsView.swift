@@ -13,6 +13,7 @@ import UIKit
 
     public weak var reactionsDelegate: ReactionsViewDelegate?
     var reactions: [NCChatReaction] = []
+    private var representedMessageId: String?
 
     /// Spacing between two reactions
     private static let itemSpacing: CGFloat = 8
@@ -56,7 +57,15 @@ import UIKit
         super.touchesCancelled(touches, with: event)
     }
 
-    func updateReactions(reactions: [NCChatReaction]) {
+    func updateReactions(reactions: [NCChatReaction], for messageId: String?) {
+        let isDifferentMessage = messageId == nil || self.representedMessageId != messageId
+        self.representedMessageId = messageId
+        let hasSameReactions = self.reactions.count == reactions.count && zip(self.reactions, reactions).allSatisfy { old, new in
+            old.reaction == new.reaction && old.count == new.count && old.userReacted == new.userReacted
+        }
+        guard isDifferentMessage || !hasSameReactions else { return }
+
+        let previousOffset = self.contentOffset
         self.reactions = reactions
         self.reloadData()
 
@@ -64,8 +73,13 @@ import UIKit
         // reactions it showed before and silently clips the new ones
         self.invalidateIntrinsicContentSize()
 
-        // A reused view might still be scrolled to where the previous message's reactions were
-        self.setContentOffset(.zero, animated: false)
+        if isDifferentMessage {
+            self.setContentOffset(.zero, animated: false)
+        } else {
+            self.layoutIfNeeded()
+            let maxOffset = max(0, self.contentSize.width - self.bounds.width)
+            self.setContentOffset(CGPoint(x: min(max(0, previousOffset.x), maxOffset), y: 0), animated: false)
+        }
     }
 
     // MARK: - Scroll fade

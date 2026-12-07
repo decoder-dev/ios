@@ -209,7 +209,9 @@ import UIKit
             self.textView.tintColor = self.usesSolidChatComposer ? NCAppBranding.elementColor() : UIColor(cgColor: UIColor.systemBlue.cgColor)
 
             self.setTitleView()
-        } else if previousTraitCollection?.horizontalSizeClass != self.traitCollection.horizontalSizeClass || previousTraitCollection?.verticalSizeClass != self.traitCollection.verticalSizeClass {
+        } else if previousTraitCollection?.horizontalSizeClass != self.traitCollection.horizontalSizeClass ||
+                    previousTraitCollection?.verticalSizeClass != self.traitCollection.verticalSizeClass ||
+                    previousTraitCollection?.preferredContentSizeCategory != self.traitCollection.preferredContentSizeCategory {
             // When the size class changes, we want to update the title view (e.g. to show/hide subtitle)
             self.setTitleView()
         }
@@ -404,7 +406,7 @@ import UIKit
             titleView.widthAnchor.constraint(equalToConstant: CGFloat.greatestFiniteMagnitude).isActive = true
         }
 
-        if self.navigationController?.traitCollection.verticalSizeClass == .compact {
+        if self.navigationController?.traitCollection.verticalSizeClass == .compact || self.traitCollection.preferredContentSizeCategory.isAccessibilityCategory {
             titleView.showSubtitle = false
         }
 

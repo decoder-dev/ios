@@ -13,10 +13,13 @@ class DateHeaderView: UITableViewHeaderFooterView {
 
     static let reuseIdentifier = "DateHeaderView"
 
-    static let maxHeight: CGFloat = 60
     static let horizontalPadding: CGFloat = 32
     static let verticalPadding: CGFloat = 10
-    static let labelFont: UIFont = UIFont.preferredFont(for: .footnote, weight: .semibold)
+
+    private static func labelFont(for traits: UITraitCollection) -> UIFont {
+        let size = UIFontMetrics(forTextStyle: .footnote).scaledValue(for: 13, compatibleWith: traits)
+        return .systemFont(ofSize: size, weight: .semibold)
+    }
 
     public var section: Int = 0
     public weak var delegate: DateHeaderViewDelegate?
@@ -43,8 +46,8 @@ class DateHeaderView: UITableViewHeaderFooterView {
         backgroundConfiguration = .clear()
 
         titleLabel.textAlignment = .center
-        titleLabel.font = DateHeaderView.labelFont
-        titleLabel.adjustsFontForContentSizeCategory = true
+        titleLabel.font = Self.labelFont(for: traitCollection)
+        titleLabel.lineBreakMode = .byTruncatingTail
         titleLabel.textColor = .label
 
         labelBackgroundView.clipsToBounds = true
@@ -76,9 +79,7 @@ class DateHeaderView: UITableViewHeaderFooterView {
             labelBackgroundView.topAnchor.constraint(equalTo: titleLabel.topAnchor),
             labelBackgroundView.bottomAnchor.constraint(equalTo: titleLabel.bottomAnchor),
             labelBackgroundView.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
-            labelBackgroundView.trailingAnchor.constraint(equalTo: titleLabel.trailingAnchor),
-
-            heightAnchor.constraint(lessThanOrEqualToConstant: DateHeaderView.maxHeight)
+            labelBackgroundView.trailingAnchor.constraint(equalTo: titleLabel.trailingAnchor)
         ])
     }
 
@@ -91,21 +92,16 @@ class DateHeaderView: UITableViewHeaderFooterView {
         delegate?.dateHeaderViewTapped(inSection: section)
     }
 
-    static func height(for text: String, fittingWidth width: CGFloat) -> CGFloat {
-        let maxLabelWidth = width - horizontalPadding
-        let constraintRect = CGSize(width: maxLabelWidth, height: .greatestFiniteMagnitude)
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        titleLabel.font = Self.labelFont(for: traitCollection)
+    }
 
-        let boundingRect = text.boundingRect(
-            with: constraintRect,
-            options: [.usesLineFragmentOrigin, .usesFontLeading],
-            attributes: [.font: labelFont],
-            context: nil
-        )
-
-        let labelHeight = ceil(boundingRect.height)
+    static func height(for traits: UITraitCollection) -> CGFloat {
+        let labelHeight = ceil(labelFont(for: traits).lineHeight)
         let labelVerticalInsets = PaddedLabel.textInsets.top + PaddedLabel.textInsets.bottom
         let totalHeight = labelHeight + labelVerticalInsets + verticalPadding
 
-        return min(totalHeight, maxHeight)
+        return totalHeight
     }
 }

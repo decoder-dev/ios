@@ -63,6 +63,7 @@ extension BaseChatTableViewCell {
             // Add everything to messageBodyView
             let heightConstraint = filePreviewImageView.heightAnchor.constraint(equalToConstant: fileMessageCellFileMaxPreviewHeight)
             let widthConstraint = filePreviewImageView.widthAnchor.constraint(equalToConstant: fileMessageCellFileMaxPreviewWidth)
+            widthConstraint.priority = .defaultHigh
 
             self.filePreviewImageViewHeightConstraint = heightConstraint
             self.filePreviewImageViewWidthConstraint = widthConstraint
@@ -398,6 +399,8 @@ extension BaseChatTableViewCell {
     // MARK: - Preview height calculation
 
     static func getPreviewSize(from imageSize: CGSize, _ isMediaFile: Bool) -> CGSize {
+        guard imageSize.width.isFinite, imageSize.height.isFinite,
+              imageSize.width > 0, imageSize.height > 0 else { return .zero }
         var width = imageSize.width
         var height = imageSize.height
 
@@ -434,7 +437,7 @@ extension BaseChatTableViewCell {
         guard let message, let fileParameter = message.file(), let mimetype = fileParameter.mimetype else { return .zero }
 
         // We don't have any information about the image to display
-        if fileParameter.width == 0 && fileParameter.height == 0 {
+        if fileParameter.width <= 0 || fileParameter.height <= 0 {
             return .zero
         }
 

@@ -21,8 +21,15 @@ public class NCChatTitleView: UIView {
     public var titleTextColor: UIColor = .label
     public private(set) var longPressGestureRecognizer: UILongPressGestureRecognizer!
 
-    private let titleFont = UIFont.systemFont(ofSize: 16, weight: .semibold)
-    private let subtitleFont = UIFont.systemFont(ofSize: 13)
+    private var titleFont: UIFont {
+        let size = UIFontMetrics(forTextStyle: .headline).scaledValue(for: 16, maximumPointSize: 25, compatibleWith: traitCollection)
+        return .systemFont(ofSize: size, weight: .semibold)
+    }
+
+    private var subtitleFont: UIFont {
+        let size = UIFontMetrics(forTextStyle: .footnote).scaledValue(for: 13, maximumPointSize: 16, compatibleWith: traitCollection)
+        return .systemFont(ofSize: size)
+    }
 
     public override init(frame: CGRect) {
         super.init(frame: frame)
@@ -119,11 +126,15 @@ public class NCChatTitleView: UIView {
         attributedTitle.addAttribute(.foregroundColor, value: titleTextColor, range: rangeTitle)
         attributedTitle.addAttribute(.paragraphStyle, value: paragraphStyle, range: rangeTitle)
 
-        if showSubtitle, let subtitle {
+        if showSubtitle, !traitCollection.preferredContentSizeCategory.isAccessibilityCategory, let subtitle, !subtitle.isEmpty {
             let attributedSubtitle = SwiftMarkdownObjCBridge.parseMarkdown(markdownString: NSAttributedString(string: subtitle))
             let rangeSubtitle = NSRange(location: 0, length: attributedSubtitle.length)
             attributedSubtitle.addAttribute(.font, value: subtitleFont, range: rangeSubtitle)
-            attributedSubtitle.addAttribute(.foregroundColor, value: titleTextColor, range: rangeSubtitle)
+            if #available(iOS 26.0, *) {
+                attributedSubtitle.addAttribute(.foregroundColor, value: UIColor.secondaryLabel, range: rangeSubtitle)
+            } else {
+                attributedSubtitle.addAttribute(.foregroundColor, value: titleTextColor, range: rangeSubtitle)
+            }
             attributedSubtitle.addAttribute(.paragraphStyle, value: paragraphStyle, range: rangeSubtitle)
 
             attributedTitle.append(NSAttributedString(string: "\n"))
@@ -150,6 +161,9 @@ public class NCChatTitleView: UIView {
 
                 self.delegate?.chatTitleViewTapped(self)
             }
+        } else if gestureRecognizer.state == .cancelled || gestureRecognizer.state == .failed {
+            titleTextView.alpha = 1
+            avatarView.alpha = 1
         }
     }
 }

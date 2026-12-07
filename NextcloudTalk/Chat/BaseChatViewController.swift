@@ -3588,8 +3588,8 @@ import Toast
             return 0
         }
 
-        if let headerText = self.getHeaderTitle(forSection: section) {
-            return DateHeaderView.height(for: headerText, fittingWidth: tableView.frame.width)
+        if self.getHeaderTitle(forSection: section) != nil {
+            return DateHeaderView.height(for: tableView.traitCollection)
         }
 
         return 0
@@ -3600,7 +3600,6 @@ import Toast
             return super.tableView(tableView, viewForHeaderInSection: section)
         }
 
-        // Reused, a newly created glass background would animate itself in every time
         guard let headerView = tableView.dequeueReusableHeaderFooterView(withIdentifier: DateHeaderView.reuseIdentifier) as? DateHeaderView else { return nil }
 
         if let headerText = self.getHeaderTitle(forSection: section) {

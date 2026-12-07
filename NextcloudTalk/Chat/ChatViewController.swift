@@ -134,6 +134,7 @@ import SwiftUI
         let imageName = inCall ? "phone.fill" : "phone"
         let image = UIImage(systemName: imageName, withConfiguration: symbolConfiguration) ?? UIImage()
         button.setImage(image)
+        button.accessibilityHint = inCall ? NSLocalizedString("Join call", comment: "") : nil
 
         let callButtonColor: UIColor = inCall ? .systemGreen : .clear
 
@@ -167,7 +168,8 @@ import SwiftUI
             guard let controller = self?.presentedViewController as? UIHostingController<ChatCallOptionsSheet>,
                   !controller.isBeingDismissed else { return }
             controller.dismiss(animated: true) { [weak self] in
-                guard let self, self.viewIfLoaded?.window != nil, !self.isLeavingChat, !self.offlineMode else { return }
+                guard let self, self.viewIfLoaded?.window != nil, !self.isLeavingChat, !self.offlineMode,
+                      self.room.hasCall || self.room.userCanStartCall else { return }
                 self.startCall(withVideo: video, silently: silent && !self.room.hasCall, button: self.callOptionsButton)
             }
         }

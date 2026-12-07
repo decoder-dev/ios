@@ -51,6 +51,14 @@ final class UnitBaseChatViewControllerTest: TestBaseRealm {
         XCTAssertLessThan(height, 40.0)
     }
 
+    func testMediaPreviewWithMissingDimensionsHasNoEstimatedSize() {
+        XCTAssertEqual(BaseChatTableViewCell.getPreviewSize(from: CGSize(width: 200, height: 0), true), .zero)
+        XCTAssertEqual(BaseChatTableViewCell.getPreviewSize(from: CGSize(width: 0, height: 200), true), .zero)
+        let preview = BaseChatTableViewCell.getPreviewSize(from: CGSize(width: 200, height: 400), true)
+        XCTAssertEqual(preview.width, 115, accuracy: 0.01)
+        XCTAssertEqual(preview.height, 230, accuracy: 0.01)
+    }
+
     func testCellHeight() throws {
         // Normal chat message
         testMessage.message = "test"

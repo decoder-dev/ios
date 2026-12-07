@@ -33,7 +33,7 @@ struct TagFilterChip {
 class RoomTagsFilterView: UIView {
 
     static let chipVerticalPadding: CGFloat = PillShapeMetrics.verticalPadding
-    static let rowVerticalPadding: CGFloat = 16
+    static let rowVerticalPadding: CGFloat = 10
     static let rowHorizontalPadding: CGFloat = 16
 
     // Adapts to the current dynamic type size of the chip title font
