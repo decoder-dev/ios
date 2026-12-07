@@ -29,6 +29,8 @@ public class CallKitCall: NSObject {
     public var initiator: Bool = false
     public var silentCall: Bool = false
     public var recordingConsent: Bool = false
+    var isOutgoing = false
+    var reportedConnected = false
 }
 
 @objcMembers
@@ -495,6 +497,7 @@ public class CallKitManager: NSObject, CXProviderDelegate {
             call.initiator = initiator
             call.silentCall = silently
             call.recordingConsent = recordingConsent
+            call.isOutgoing = true
 
             let startCallAction = CXStartCallAction(call: callUUID, handle: handle)
             startCallAction.isVideo = videoEnabled
@@ -502,18 +505,22 @@ public class CallKitManager: NSObject, CXProviderDelegate {
             let transaction = CXTransaction()
             transaction.addAction(startCallAction)
 
+            // The provider action can arrive before the request completion.
+            self.calls[callUUID] = call
+
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-                guard let self else { return }
+                guard let self, self.calls[callUUID] != nil else { return }
 
                 self.callController.request(transaction) { [weak self] error in
-                    guard let self else { return }
-
-                    if error == nil {
-                        self.startCallRetried = false
-                        self.calls[callUUID] = call
-                    } else {
+                    DispatchQueue.main.async {
+                        guard let self else { return }
+                        guard let error else {
+                            self.startCallRetried = false
+                            return
+                        }
+                        guard self.calls.removeValue(forKey: callUUID) != nil else { return }
                         if self.startCallRetried {
-                            NCLog.log("CallKit start call retried failed with: \(error?.localizedDescription ?? "")")
+                            NCLog.log("CallKit start call retried failed with: \(error.localizedDescription)")
                             self.startCallRetried = false
                             let userInfo: [String: Any] = ["roomToken": token]
                             NotificationCenter.default.post(name: .CallKitManagerDidFailRequestingCallTransaction, object: self, userInfo: userInfo)
@@ -559,6 +566,14 @@ public class CallKitManager: NSObject, CXProviderDelegate {
         }
     }
 
+    func reportOutgoingCallConnected(inRoom token: String, accountId: String) {
+        guard let call = self.calls.values.first(where: { $0.token == token && $0.accountId == accountId }),
+              call.isOutgoing, !call.reportedConnected, let uuid = call.uuid else { return }
+
+        call.reportedConnected = true
+        provider.reportOutgoingCall(with: uuid, connectedAt: Date())
+    }
+
     private func endCall(withUUID uuid: UUID?) {
         guard let uuid, let call = self.calls[uuid], let callUUID = call.uuid else { return }
 
@@ -598,24 +613,23 @@ public class CallKitManager: NSObject, CXProviderDelegate {
     }
 
     public func provider(_ provider: CXProvider, perform action: CXStartCallAction) {
-        if let call = self.calls[action.callUUID], let uuid = call.uuid, let update = call.update {
-            // Seems to be needed to display the call name correctly
-            self.provider.reportCall(with: uuid, updated: update)
-
-            // Report outgoing call
-            provider.reportOutgoingCall(with: action.callUUID, connectedAt: Date())
-            let userInfo: [String: Any] = [
-                "roomToken": action.handle.value,
-                "isVideoEnabled": action.isVideo,
-                "initiator": call.initiator,
-                "silentCall": call.silentCall,
-                "recordingConsent": call.recordingConsent,
-                "accountId": call.accountId
-            ]
-
-            NotificationCenter.default.post(name: .CallKitManagerDidStartCall, object: self, userInfo: userInfo)
+        guard let call = self.calls[action.callUUID], let uuid = call.uuid, let update = call.update else {
+            action.fail()
+            return
         }
 
+        self.provider.reportCall(with: uuid, updated: update)
+        provider.reportOutgoingCall(with: uuid, startedConnectingAt: Date())
+        let userInfo: [String: Any] = [
+            "roomToken": action.handle.value,
+            "isVideoEnabled": action.isVideo,
+            "initiator": call.initiator,
+            "silentCall": call.silentCall,
+            "recordingConsent": call.recordingConsent,
+            "accountId": call.accountId
+        ]
+
+        NotificationCenter.default.post(name: .CallKitManagerDidStartCall, object: self, userInfo: userInfo)
         action.fulfill()
     }
 

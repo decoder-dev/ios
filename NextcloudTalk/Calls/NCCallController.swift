@@ -72,6 +72,10 @@ internal class NCCallController: NSObject, NCPeerConnectionDelegate, NCSignaling
     private var signalingController: NCSignalingController
     private var externalSignalingController: NCExternalSignalingController?
     private var joinCallTask: URLSessionTask?
+    private var joinRequestId: UUID?
+    private var scheduledRetryId: UUID?
+    private var joinWasRequested = false
+    private var leaveAfterJoin: (() -> Void)?
     private var getPeersForCallTask: URLSessionTask?
     private var joinCallAttempts = 0
     private var speaking = false
@@ -232,8 +236,11 @@ internal class NCCallController: NSObject, NCPeerConnectionDelegate, NCSignaling
             // are skipped because the authorization status is still undetermined
             self.requestAccessIfNeeded(for: .audio, onlyWhen: self.room.canPublishAudio) {
                 self.requestAccessIfNeeded(for: .video, onlyWhen: !self.isAudioOnly && self.room.canPublishVideo) {
-                    self.createLocalMedia()
-                    self.joinCall()
+                    WebRTCCommon.shared.dispatch {
+                        guard !self.isLeavingCall else { return }
+                        self.createLocalMedia()
+                        self.joinCall()
+                    }
                 }
             }
         }
@@ -250,37 +257,67 @@ internal class NCCallController: NSObject, NCPeerConnectionDelegate, NCSignaling
         }
     }
 
-    public func joinCall() {
+    private func joinCall() {
+        WebRTCCommon.shared.assertQueue()
+        guard !self.isLeavingCall, self.joinRequestId == nil else { return }
+
+        let requestId = UUID()
+        self.joinRequestId = requestId
+        self.scheduledRetryId = nil
+        self.joinWasRequested = true
         NCLog.log("Join call in NCCallController for token \(self.room.token)")
 
         self.joinCallTask = NCAPIController.shared.joinCall(inRoom: self.room.token, withCallFlags: self.joinCallFlags, joinSilently: self.silentCall, joinSilentlyFor: self.silentFor, withRecordingConsent: self.recordingConsent, forAccount: self.account, completionBlock: { error, statusCode in
             WebRTCCommon.shared.dispatch {
+                guard self.joinRequestId == requestId else { return }
+                self.joinRequestId = nil
+                self.joinCallTask = nil
+
+                if error == nil {
+                    self.joinedCallOnce = true
+                }
+
+                if self.isLeavingCall {
+                    let leave = self.leaveAfterJoin
+                    self.leaveAfterJoin = nil
+                    leave?()
+                    return
+                }
+
                 if let error {
-                    if error.underlyingError.code == NSURLErrorCancelled {
+                    if error.underlyingError.domain == NSURLErrorDomain, error.underlyingError.code == NSURLErrorCancelled {
                         self.joinCallAttempts = 0
                         return
                     }
 
-                    if self.joinCallAttempts < 3 {
+                    let mayRecover = statusCode == 0 || statusCode == 404 || statusCode == 409 || (500...599).contains(statusCode)
+                    if mayRecover, self.joinCallAttempts < 3 {
                         NCLog.log("Could not join call in \(self.room.token), retrying. \(self.joinCallAttempts)")
                         self.joinCallAttempts += 1
 
-                        if statusCode == 404 {
+                        if statusCode == 404, self.externalSignalingController != nil {
                             // The conversation was not correctly joined by us / our session expired
                             // Instead of joining again, try to reconnect to correctly join the conversation again
                             self.forceReconnect()
                         } else {
-                            self.joinCall()
+                            let delay = Double(self.joinCallAttempts) * 0.4
+                            self.scheduledRetryId = requestId
+                            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                                WebRTCCommon.shared.dispatch {
+                                    guard let self, self.scheduledRetryId == requestId else { return }
+                                    self.joinCall()
+                                }
+                            }
                         }
 
                         return
                     }
-
                     self.delegate?.callControllerDidFailedJoiningCall(self, statusCode: statusCode, errorReason: self.getJoinCallErrorReason(statusCode))
                     NCLog.log("Could not join call in \(self.room.token), StatusCode: \(statusCode), Error: \(error)")
                 } else {
                     NCLog.log("Did join call in NCCallController for \(self.room.token)")
 
+                    self.joinCallAttempts = 0
                     self.delegate?.callControllerDidJoinCall(self)
                     self.startMonitoringMicrophoneAudioLevel()
 
@@ -294,8 +331,6 @@ internal class NCCallController: NSObject, NCPeerConnectionDelegate, NCSignaling
                         self.signalingController.startPullingSignalingMessages()
                     }
 
-                    self.joinedCallOnce = true
-                    self.joinCallAttempts = 0
                 }
             }
         })
@@ -318,40 +353,18 @@ internal class NCCallController: NSObject, NCPeerConnectionDelegate, NCSignaling
         }
     }
 
-    public func shouldRejoinCall() {
+    private func shouldRejoinCall() {
+        WebRTCCommon.shared.assertQueue()
+        guard !self.isLeavingCall, self.joinRequestId == nil else { return }
         self.createLocalMedia()
-
-        self.joinCallTask = NCAPIController.shared.joinCall(inRoom: self.room.token, withCallFlags: self.joinCallFlags, joinSilently: self.silentCall, joinSilentlyFor: self.silentFor, withRecordingConsent: self.recordingConsent, forAccount: self.account, completionBlock: { error, statusCode in
-            WebRTCCommon.shared.dispatch {
-                if let error {
-                    if self.joinCallAttempts < 3 {
-                        NCLog.log("Could not rejoin call, retrying. \(self.joinCallAttempts)")
-                        self.joinCallAttempts += 1
-                        self.shouldRejoinCall()
-
-                        return
-                    }
-
-                    self.delegate?.callControllerDidFailedJoiningCall(self, statusCode: statusCode, errorReason: self.getJoinCallErrorReason(statusCode))
-                    print("Could not rejoin call. Error \(error)")
-                } else {
-                    self.delegate?.callControllerDidJoinCall(self)
-                    print("Rejoined call")
-
-                    if self.externalSignalingController?.hasMCU == true {
-                        self.createPublisherPeerConnection()
-                    }
-
-                    self.joinCallAttempts = 0
-                }
-            }
-        })
+        self.joinCall()
     }
 
     public func willRejoinCall() {
         print("willRejoinCall")
 
         WebRTCCommon.shared.dispatch {
+            guard !self.isLeavingCall else { return }
             self.userInCall = 0
             self.cleanCurrentPeerConnections()
             self.delegate?.callControllerIsReconnectingCall(self)
@@ -382,8 +395,11 @@ internal class NCCallController: NSObject, NCPeerConnectionDelegate, NCSignaling
         NCLog.log("Force reconnect")
 
         WebRTCCommon.shared.dispatch {
+            guard !self.isLeavingCall else { return }
             self.joinCallTask?.cancel()
             self.joinCallTask = nil
+            self.joinRequestId = nil
+            self.scheduledRetryId = nil
 
             self.userInCall = 0
             self.cleanCurrentPeerConnections()
@@ -406,8 +422,10 @@ internal class NCCallController: NSObject, NCPeerConnectionDelegate, NCSignaling
         }
     }
 
-    public func stopCallController() {
+    private func stopCallController() {
+        WebRTCCommon.shared.assertQueue()
         self.isLeavingCall = true
+        self.scheduledRetryId = nil
         self.stopSendingCurrentState()
 
         NotificationCenter.default.removeObserver(self)
@@ -432,16 +450,23 @@ internal class NCCallController: NSObject, NCPeerConnectionDelegate, NCSignaling
 
         self.getPeersForCallTask?.cancel()
         self.getPeersForCallTask = nil
-
-        self.joinCallTask?.cancel()
-        self.joinCallTask = nil
     }
 
-    public func leaveCallInServer(forAll allParticipants: Bool, withCompletionBlock completionBlock: @escaping (_ error: OcsError?) -> Void) {
-        if self.userInCall > 0 {
-            NCLog.log("Leave call in server for token \(self.room.token) (userInCall \(self.userInCall), forAll \(allParticipants), sessionId \(self.signalingSessionId))")
+    private func leaveCallInServer(forAll allParticipants: Bool, withCompletionBlock completionBlock: @escaping (_ error: OcsError?) -> Void) {
+        WebRTCCommon.shared.assertQueue()
+        if self.joinRequestId != nil {
+            // Let the in-flight POST finish before DELETE so a late join can't resurrect the call.
+            self.leaveAfterJoin = { [weak self] in
+                self?.leaveCallInServer(forAll: allParticipants, withCompletionBlock: completionBlock)
+            }
+            return
+        }
 
-            NCAPIController.shared.leaveCall(inRoom: self.room.token, forAllParticipants: allParticipants, forAccount: self.account) { error in
+        if self.userInCall > 0 || self.joinWasRequested {
+            let endForEveryone = allParticipants && (self.userInCall > 0 || self.joinedCallOnce)
+            NCLog.log("Leave call in server for token \(self.room.token) (userInCall \(self.userInCall), forAll \(endForEveryone), sessionId \(self.signalingSessionId))")
+
+            NCAPIController.shared.leaveCall(inRoom: self.room.token, forAllParticipants: endForEveryone, forAccount: self.account) { error in
                 if let error {
                     NCLog.log("Leave call in server failed for token \(self.room.token). StatusCode \(error.responseStatusCode), errorKey \(error.errorKey ?? "(nil)")")
                 } else {
@@ -458,14 +483,25 @@ internal class NCCallController: NSObject, NCPeerConnectionDelegate, NCSignaling
     }
 
     public func leaveCall(forAll allParticipants: Bool) {
-        self.stopCallController()
-
-        self.leaveCallInServer(forAll: allParticipants) { error in
-            if let error {
-                print("Could not leave call. Error: \(error)")
+        WebRTCCommon.shared.dispatch {
+            if self.isLeavingCall {
+                // A room switch may have already stopped this controller.
+                DispatchQueue.main.async {
+                    self.delegate?.callControllerDidEndCall(self)
+                }
+                return
             }
+            self.stopCallController()
 
-            self.delegate?.callControllerDidEndCall(self)
+            self.leaveCallInServer(forAll: allParticipants) { error in
+                if let error {
+                    print("Could not leave call. Error: \(error)")
+                }
+
+                DispatchQueue.main.async {
+                    self.delegate?.callControllerDidEndCall(self)
+                }
+            }
         }
     }
 
@@ -1058,6 +1094,7 @@ internal class NCCallController: NSObject, NCPeerConnectionDelegate, NCSignaling
         self.stopSimulatorVideoCapturer()
 
         WebRTCCommon.shared.dispatch {
+            guard !self.isLeavingCall else { return }
             self.localAudioTrack = nil
             self.localVideoTrack = nil
 

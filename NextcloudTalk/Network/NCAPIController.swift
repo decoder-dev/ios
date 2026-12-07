@@ -2038,7 +2038,10 @@ class NCAPIController: NSObject, NKCommonDelegate {
 
         guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId),
               let encodedToken = token.addingPercentEncoding(withAllowedCharacters: .urlHostAllowed)
-        else { return nil }
+        else {
+            completionBlock(.genericError(), 0)
+            return nil
+        }
 
         let urlString = self.getRequestURL(forEndpoint: "call/\(encodedToken)", withAPIType: .call, forAccount: account)
 
@@ -2074,7 +2077,10 @@ class NCAPIController: NSObject, NKCommonDelegate {
     public func leaveCall(inRoom token: String, forAllParticipants allParticipants: Bool, forAccount account: TalkAccount, completionBlock: @escaping (_ error: OcsError?) -> Void) -> URLSessionDataTask? {
         guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId),
               let encodedToken = token.addingPercentEncoding(withAllowedCharacters: .urlHostAllowed)
-        else { return nil }
+        else {
+            completionBlock(.genericError())
+            return nil
+        }
 
         let urlString = self.getRequestURL(forEndpoint: "call/\(encodedToken)", withAPIType: .call, forAccount: account)
 

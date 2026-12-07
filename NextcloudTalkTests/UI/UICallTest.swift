@@ -28,6 +28,7 @@ final class UICallTest: UITestCase {
         XCTAssertTrue(cancelCallStart.waitForNonExistence(timeout: TestConstants.timeoutShort))
         waitForReady(object: callOptionsButton)
         XCTAssertFalse(app.buttons["Hang up"].exists, "Cancelling call setup must leave the conversation without starting a call")
+        XCTAssertFalse(try UITestServer.hasActiveCall(in: room))
 
         waitForReady(object: callOptionsButton).tap()
 
@@ -35,6 +36,7 @@ final class UICallTest: UITestCase {
 
         let hangupCallButton = app.buttons["Hang up"]
         waitForReady(object: hangupCallButton)
+        XCTAssertTrue(try waitForServer { try UITestServer.hasActiveCall(in: room) })
 
         let moreMenuButton = app.buttons["moreMenuButton"]
         XCTAssert(moreMenuButton.waitForExistence(timeout: TestConstants.timeoutShort))
@@ -70,11 +72,13 @@ final class UICallTest: UITestCase {
 
         // Hangup the call
         hangupCallButton.tap()
+        XCTAssertTrue(try waitForServer { try !UITestServer.hasActiveCall(in: room) })
 
         // A voice only call is set up and torn down differently, so start and end one as well
         waitForReady(object: callOptionsButton).tap()
         waitForReady(object: app.buttons["Voice only call"]).tap()
         waitForReady(object: hangupCallButton).tap()
+        XCTAssertTrue(try waitForServer { try !UITestServer.hasActiveCall(in: room) })
 
         // Go back to the main view controller
         XCTAssert(callOptionsButton.waitForExistence(timeout: TestConstants.timeoutShort))

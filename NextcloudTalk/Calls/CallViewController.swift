@@ -1045,6 +1045,11 @@ class CallViewController: UIViewController,
     func callControllerDidJoinCall(_ callController: NCCallController) {
         self.setCallStateForPeersInCall()
 
+        DispatchQueue.main.async {
+            guard self.callController === callController, !self.hangingUp else { return }
+            CallKitManager.shared.reportOutgoingCallConnected(inRoom: self.room.token, accountId: self.room.accountId)
+        }
+
         // Show chat if it was visible before room switch
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             if self.showChatAfterRoomSwitch, self.chatViewController == nil {
@@ -1056,6 +1061,7 @@ class CallViewController: UIViewController,
 
     func callControllerDidFailedJoiningCall(_ callController: NCCallController, statusCode: Int, errorReason: String) {
         DispatchQueue.main.async {
+            guard self.callController === callController, !self.hangingUp else { return }
             let isAppActive = UIApplication.shared.applicationState == .active
 
             if isAppActive {
@@ -1353,6 +1359,7 @@ class CallViewController: UIViewController,
     }
 
     func callController(_ callController: NCCallController, isSwitchingToCall token: String, withAudioEnabled audioEnabled: Bool, andVideoEnabled videoEnabled: Bool) {
+        guard !self.hangingUp, self.callController === callController else { return }
         self.setCallState(.switchingToAnotherRoom)
 
         // Close chat before switching to another room
@@ -1363,6 +1370,7 @@ class CallViewController: UIViewController,
 
         // Connect to new call
         NCRoomsManager.shared.updateRoom(token, forAccount: self.account) { roomDict, error in
+            guard !self.hangingUp, self.callController === callController else { return }
             guard error == nil, let newRoom = NCRoom(dictionary: roomDict, andAccountId: self.room.accountId)
             else {
                 DispatchQueue.main.async {
@@ -1378,6 +1386,7 @@ class CallViewController: UIViewController,
 
             // Prepare rooms manager to switch to another room
             NCRoomsManager.shared.prepareSwitchToAnotherRoom(fromRoom: self.room.token) { _ in
+                guard !self.hangingUp, self.callController === callController else { return }
                 // Notify callkit about room switch
                 self.delegate?.callViewController(self, wantsToSwitchFromRoom: self.room.token, toRoom: token)
 
