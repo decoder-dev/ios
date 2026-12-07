@@ -9,6 +9,7 @@ name: Run DecoderSecure iOS QA
         options:
           - chats-and-calls
           - full
+          - server
         default: chats-and-calls
 permissions:
   contents: read
@@ -22,7 +23,23 @@ env:
   PHP_EXTENSIONS: apcu, bz2, ctype, curl, dom, fileinfo, gd, iconv, intl, json, libxml, mbstring, openssl, pcntl, posix, session, simplexml,
     xmlreader, xmlwriter, zip, zlib
 jobs:
+  server:
+    if: ${{ inputs.scope == 'server' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+    - name: Check public DecoderSecure endpoints
+      run: |
+        result=0
+        for path in /status.php /standalone-signaling/api/v1/welcome; do
+          printf 'GET %s\n' "$path"
+          curl --fail --silent --show-error --connect-timeout 8 --max-time 12 \
+            --output /dev/null --write-out 'HTTP %{http_code}\n' \
+            "https://202.49.176.64.sslip.io$path" || result=1
+        done
+        exit "$result"
   simulator:
+    if: ${{ inputs.scope != 'server' }}
     runs-on: macos-26
     strategy:
       fail-fast: false
