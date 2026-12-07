@@ -9,8 +9,13 @@ protocol SystemMessageTableViewCellDelegate: AnyObject {
 
 class SystemMessageTableViewCell: UITableViewCell {
 
+    private static let leadingInset: CGFloat = 50
+    private static let timestampSpacing: CGFloat = 8
+    private static let timestampWidth: CGFloat = 60
+    private static let trailingInset: CGFloat = 10
+
     // Include the space on both sides of the event when measuring line breaks.
-    static let horizontalInsets: CGFloat = 108
+    static let horizontalInsets = leadingInset + timestampSpacing + timestampWidth + trailingInset
 
     public weak var delegate: SystemMessageTableViewCellDelegate?
 
@@ -35,6 +40,8 @@ class SystemMessageTableViewCell: UITableViewCell {
         label.backgroundColor = .clear
         label.isUserInteractionEnabled = false
         label.numberOfLines = 1
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.85
         label.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
         label.textColor = .secondaryLabel
 
@@ -129,14 +136,17 @@ class SystemMessageTableViewCell: UITableViewCell {
             "collapseButton": self.collapseButton
         ]
 
-        let metrics = [
-            "dateLabelWidth": 48,
-            "avatarGap": 50,
-            "right": 10,
+        let metrics: [String: CGFloat] = [
+            "dateLabelWidth": Self.timestampWidth,
+            "timestampGap": Self.timestampSpacing,
+            "avatarGap": Self.leadingInset,
+            "right": Self.trailingInset,
             "left": 5
         ]
 
-        self.contentView.addConstraints(NSLayoutConstraint.constraints(withVisualFormat: "H:|-avatarGap-[bodyTextView]-[dateLabel(dateLabelWidth)]-right-|", metrics: metrics, views: views))
+        self.contentView.addConstraints(NSLayoutConstraint.constraints(
+            withVisualFormat: "H:|-avatarGap-[bodyTextView]-timestampGap-[dateLabel(dateLabelWidth)]-right-|", metrics: metrics, views: views
+        ))
         self.contentView.addConstraints(NSLayoutConstraint.constraints(withVisualFormat: "H:|-left-[collapseButton(40)]-left-[bodyTextView]", metrics: metrics, views: views))
 
         self.bodyTextView.centerYAnchor.constraint(equalTo: self.contentView.centerYAnchor).isActive = true
