@@ -39,12 +39,12 @@ final class UnitBaseChatTableViewCellTest: TestBaseRealm {
     func testReactionsViewWidthFollowsTheReactionsItShows() throws {
         let (container, reactionsView) = makeReactionsView(inContainerOfWidth: 1000)
 
-        reactionsView.updateReactions(reactions: reactions(["👍", "❤️"]))
+        reactionsView.updateReactions(reactions: reactions(["👍", "❤️"]), for: "first")
         container.setNeedsLayout()
         container.layoutIfNeeded()
         let widthForTwo = reactionsView.frame.width
 
-        reactionsView.updateReactions(reactions: reactions(["👍", "❤️", "😀", "🎉", "🚀"]))
+        reactionsView.updateReactions(reactions: reactions(["👍", "❤️", "😀", "🎉", "🚀"]), for: "second")
         container.setNeedsLayout()
         container.layoutIfNeeded()
         let widthForFive = reactionsView.frame.width
@@ -54,7 +54,7 @@ final class UnitBaseChatTableViewCellTest: TestBaseRealm {
         XCTAssertEqual(widthForFive, reactionsView.collectionViewLayout.collectionViewContentSize.width, accuracy: 0.5,
                        "With enough room available, all reactions must fit without scrolling")
 
-        reactionsView.updateReactions(reactions: reactions(["👍"]))
+        reactionsView.updateReactions(reactions: reactions(["👍"]), for: "third")
         container.setNeedsLayout()
         container.layoutIfNeeded()
         XCTAssertLessThan(reactionsView.frame.width, widthForTwo,
@@ -65,7 +65,7 @@ final class UnitBaseChatTableViewCellTest: TestBaseRealm {
     func testReactionsViewFadesTheEdgeThatCanBeScrolledTowards() throws {
         let (container, reactionsView) = makeReactionsView(inContainerOfWidth: 120)
 
-        reactionsView.updateReactions(reactions: reactions(["👍", "❤️", "😀", "🎉", "🚀"]))
+        reactionsView.updateReactions(reactions: reactions(["👍", "❤️", "😀", "🎉", "🚀"]), for: "scrollable")
         container.setNeedsLayout()
         container.layoutIfNeeded()
 
@@ -76,7 +76,7 @@ final class UnitBaseChatTableViewCellTest: TestBaseRealm {
 
         let (roomyContainer, roomyReactionsView) = makeReactionsView(inContainerOfWidth: 1000)
 
-        roomyReactionsView.updateReactions(reactions: reactions(["👍", "❤️"]))
+        roomyReactionsView.updateReactions(reactions: reactions(["👍", "❤️"]), for: "all-visible")
         roomyContainer.setNeedsLayout()
         roomyContainer.layoutIfNeeded()
 
@@ -88,14 +88,20 @@ final class UnitBaseChatTableViewCellTest: TestBaseRealm {
     func testReactionsViewResetsScrollPositionOnReuse() throws {
         let (container, reactionsView) = makeReactionsView(inContainerOfWidth: 120)
 
-        reactionsView.updateReactions(reactions: reactions(["👍", "❤️", "😀", "🎉", "🚀"]))
+        reactionsView.updateReactions(reactions: reactions(["👍", "❤️", "😀", "🎉", "🚀"]), for: "first")
         container.setNeedsLayout()
         container.layoutIfNeeded()
 
         reactionsView.setContentOffset(.init(x: 80, y: 0), animated: false)
         XCTAssertEqual(reactionsView.contentOffset.x, 80)
 
-        reactionsView.updateReactions(reactions: reactions(["🚀", "🎉", "😀"]))
+        reactionsView.updateReactions(reactions: reactions(["🚀", "🎉", "😀", "❤️", "👍"]), for: "first")
+        container.setNeedsLayout()
+        container.layoutIfNeeded()
+        XCTAssertEqual(reactionsView.contentOffset.x, 80,
+                       "Updating the same message must preserve its scroll position")
+
+        reactionsView.updateReactions(reactions: reactions(["🚀", "🎉", "😀"]), for: "second")
         container.setNeedsLayout()
         container.layoutIfNeeded()
 
