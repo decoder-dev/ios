@@ -21,6 +21,7 @@ import UIKit
     override func prepareForReuse() {
         super.prepareForReuse()
         label.text = ""
+        label.accessibilityTraits.remove(.selected)
         label.textColor = defaultTextColor()
         label.backgroundColor = defaultBackgroundColor()
     }
@@ -30,15 +31,18 @@ import UIKit
     }
 
     func defaultBackgroundColor() -> UIColor {
-        return .tertiarySystemBackground
+        return chatBubbleCardFill
     }
 
     func highlightedTextColor() -> UIColor {
-        return NCAppBranding.brandTextColor()
+        return .label
     }
 
     func highlightedBackgroundColor() -> UIColor {
-        return NCAppBranding.brandColor()
+        return NCAppBranding.getDynamicColor(
+            UIColor(red: 0.89, green: 0.79, blue: 0.68, alpha: 1),
+            withDarkMode: UIColor(red: 0.39, green: 0.32, blue: 0.25, alpha: 1)
+        )
     }
 
     static func sizeForReaction(reaction: NCChatReaction) -> CGSize {

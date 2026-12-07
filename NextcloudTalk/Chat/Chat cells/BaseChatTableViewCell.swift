@@ -128,6 +128,8 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
 
     @IBOutlet weak var bubbleView: UIView!
     @IBOutlet weak var bubbleStackView: UIStackView!
+    @IBOutlet private weak var bubbleTopSpacing: NSLayoutConstraint!
+    @IBOutlet private weak var bubbleBottomSpacing: NSLayoutConstraint!
 
     /// 10 to the safe area, 40 to the avatar and 10 to the superview, see `rightBubbleConstraints`
     static let ownMessageBubbleInsets = 60.0
@@ -263,7 +265,9 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
     }
 
     func commonInit() {
-        bubbleView.layer.cornerRadius = 14
+        self.backgroundColor = .clear
+        self.contentView.backgroundColor = .clear
+        bubbleView.layer.cornerRadius = 18
         bubbleView.layer.cornerCurve = .continuous
         dateLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
         self.headerPart.isHidden = false
@@ -389,6 +393,15 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
         }
 
         let continuesAuthorBlock = self.fileGroup?.continuesAuthorBlock ?? message.isGroupMessage
+        let rowInset: CGFloat = continuesAuthorBlock ? 2 : 4
+        self.bubbleTopSpacing.constant = rowInset
+        self.bubbleBottomSpacing.constant = rowInset
+
+        // Keep the bottom corner on the sender's side square.
+        let isRightToLeft = self.effectiveUserInterfaceLayoutDirection == .rightToLeft
+        self.bubbleView.layer.maskedCorners = isOwnMessage != isRightToLeft
+            ? [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner]
+            : [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMaxXMaxYCorner]
 
         if continuesAuthorBlock, !message.willShowParentMessageInThread(thread) {
             self.titleLabel.text = ""

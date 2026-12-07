@@ -78,8 +78,8 @@
                                                     </view>
                                                 </subviews>
                                                 <constraints>
-                                                    <constraint firstAttribute="bottom" secondItem="THT-eK-wa0" secondAttribute="bottom" constant="5" id="BEl-bJ-7y5"/>
-                                                    <constraint firstItem="THT-eK-wa0" firstAttribute="top" secondItem="X2q-XX-H1j" secondAttribute="top" constant="10" id="ZJ3-BO-VvU"/>
+                                                    <constraint firstAttribute="bottom" secondItem="THT-eK-wa0" secondAttribute="bottom" constant="4" id="BEl-bJ-7y5"/>
+                                                    <constraint firstItem="THT-eK-wa0" firstAttribute="top" secondItem="X2q-XX-H1j" secondAttribute="top" constant="7" id="ZJ3-BO-VvU"/>
                                                     <constraint firstAttribute="height" relation="greaterThanOrEqual" id="pn0-mG-K2F"/>
                                                     <constraint firstItem="THT-eK-wa0" firstAttribute="leading" secondItem="X2q-XX-H1j" secondAttribute="leading" constant="10" id="t41-4t-OXU"/>
                                                     <constraint firstAttribute="trailing" secondItem="THT-eK-wa0" secondAttribute="trailing" constant="10" id="zfI-Sw-bU2"/>
@@ -103,7 +103,7 @@
                                                 </subviews>
                                                 <constraints>
                                                     <constraint firstAttribute="trailing" relation="greaterThanOrEqual" secondItem="sl2-Ye-qSv" secondAttribute="trailing" constant="10" id="B7f-b5-xLD"/>
-                                                    <constraint firstAttribute="height" constant="40" id="WP6-65-H6V"/>
+                                                    <constraint firstAttribute="height" constant="34" id="WP6-65-H6V"/>
                                                     <constraint firstItem="sl2-Ye-qSv" firstAttribute="top" secondItem="xJ1-vA-lap" secondAttribute="top" id="ayl-O1-vDp"/>
                                                     <constraint firstItem="sl2-Ye-qSv" firstAttribute="leading" secondItem="xJ1-vA-lap" secondAttribute="leading" constant="10" id="oXL-DW-XGb"/>
                                                 </constraints>
@@ -127,9 +127,9 @@
                                                     </stackView>
                                                 </subviews>
                                                 <constraints>
-                                                    <constraint firstAttribute="height" constant="20" id="2fj-J3-5PD"/>
+                                                    <constraint firstAttribute="height" constant="18" id="2fj-J3-5PD"/>
                                                     <constraint firstAttribute="trailing" secondItem="TkE-V6-ePd" secondAttribute="trailing" constant="6" id="aaF-IB-abt"/>
-                                                    <constraint firstAttribute="bottom" secondItem="TkE-V6-ePd" secondAttribute="bottom" constant="6" id="bvc-9d-52c"/>
+                                                    <constraint firstAttribute="bottom" secondItem="TkE-V6-ePd" secondAttribute="bottom" constant="4" id="bvc-9d-52c"/>
                                                     <constraint firstItem="TkE-V6-ePd" firstAttribute="leading" relation="greaterThanOrEqual" secondItem="coC-95-bYv" secondAttribute="leading" constant="10" id="fYW-bA-Mq5"/>
                                                 </constraints>
                                             </view>
@@ -168,6 +168,8 @@
             <connections>
                 <outlet property="avatarButton" destination="PCA-MF-seG" id="iaG-3y-X5d"/>
                 <outlet property="bubbleStackView" destination="B4m-dY-lBS" id="koP-dP-AXC"/>
+                <outlet property="bubbleTopSpacing" destination="5uM-yP-xfU" id="gMd-bN-C21"/>
+                <outlet property="bubbleBottomSpacing" destination="13D-fM-jn1" id="sFp-JN-A94"/>
                 <outlet property="bubbleView" destination="YkE-8o-ls1" id="i70-JV-58t"/>
                 <outlet property="dateLabel" destination="YZe-JE-Hfm" id="Uuc-gI-EWf"/>
                 <outlet property="footerPart" destination="coC-95-bYv" id="l7s-9X-N2U"/>

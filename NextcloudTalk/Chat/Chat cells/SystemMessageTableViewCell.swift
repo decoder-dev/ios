@@ -9,6 +9,9 @@ protocol SystemMessageTableViewCellDelegate: AnyObject {
 
 class SystemMessageTableViewCell: UITableViewCell {
 
+    // Include the space on both sides of the event when measuring line breaks.
+    static let horizontalInsets: CGFloat = 108
+
     public weak var delegate: SystemMessageTableViewCellDelegate?
 
     public var messageId: Int = 0
@@ -32,7 +35,7 @@ class SystemMessageTableViewCell: UITableViewCell {
         label.backgroundColor = .clear
         label.isUserInteractionEnabled = false
         label.numberOfLines = 1
-        label.font = .preferredFont(forTextStyle: .footnote)
+        label.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
         label.textColor = .secondaryLabel
 
         return label
@@ -58,7 +61,7 @@ class SystemMessageTableViewCell: UITableViewCell {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
 
         self.selectionStyle = .none
-        self.backgroundColor = .systemBackground
+        self.backgroundColor = .clear
     }
 
     required init?(coder: NSCoder) {
@@ -71,7 +74,7 @@ class SystemMessageTableViewCell: UITableViewCell {
         guard self.didCreateSubviews else { return }
 
         self.selectionStyle = .none
-        self.backgroundColor = .systemBackground
+        self.backgroundColor = .clear
 
         self.bodyTextView.text = ""
         self.dateLabel.text = ""
@@ -104,7 +107,7 @@ class SystemMessageTableViewCell: UITableViewCell {
         if !message.isCollapsed && (message.collapsedBy != nil || message.collapsedMessages.count > 0) {
             self.backgroundColor = .tertiarySystemFill
         } else {
-            self.backgroundColor = .systemBackground
+            self.backgroundColor = .clear
         }
 
         // swiftlint:disable:next empty_count
@@ -127,14 +130,14 @@ class SystemMessageTableViewCell: UITableViewCell {
         ]
 
         let metrics = [
-            "dateLabelWidth": 40,
+            "dateLabelWidth": 48,
             "avatarGap": 50,
             "right": 10,
             "left": 5
         ]
 
-        self.contentView.addConstraints(NSLayoutConstraint.constraints(withVisualFormat: "H:|-avatarGap-[bodyTextView]-[dateLabel(>=dateLabelWidth)]-right-|", metrics: metrics, views: views))
-        self.contentView.addConstraints(NSLayoutConstraint.constraints(withVisualFormat: "H:|-left-[collapseButton(40)]-left-[bodyTextView]-[dateLabel(>=dateLabelWidth)]-right-|", metrics: metrics, views: views))
+        self.contentView.addConstraints(NSLayoutConstraint.constraints(withVisualFormat: "H:|-avatarGap-[bodyTextView]-[dateLabel(dateLabelWidth)]-right-|", metrics: metrics, views: views))
+        self.contentView.addConstraints(NSLayoutConstraint.constraints(withVisualFormat: "H:|-left-[collapseButton(40)]-left-[bodyTextView]", metrics: metrics, views: views))
 
         self.bodyTextView.centerYAnchor.constraint(equalTo: self.contentView.centerYAnchor).isActive = true
         self.dateLabel.centerYAnchor.constraint(equalTo: self.contentView.centerYAnchor).isActive = true

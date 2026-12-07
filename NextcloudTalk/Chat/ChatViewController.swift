@@ -172,7 +172,7 @@ import SwiftUI
             }
         }
         let controller = UIHostingController(rootView: sheet)
-        controller.view.backgroundColor = .secondarySystemGroupedBackground
+        controller.view.backgroundColor = NCAppBranding.backgroundColor()
         controller.modalPresentationStyle = .pageSheet
 
         if let sheetPresentationController = controller.sheetPresentationController {
@@ -3279,7 +3279,7 @@ private struct ChatCallOptionsSheet: View {
                 .padding(.bottom, 12)
         }
         .background {
-            Color(uiColor: .secondarySystemGroupedBackground).ignoresSafeArea()
+            Color(uiColor: NCAppBranding.backgroundColor()).ignoresSafeArea()
         }
     }
 
@@ -3300,7 +3300,7 @@ private struct ChatCallOptionsSheet: View {
                 Divider().padding(.leading, 56)
                 callOption(title: videoTitle, symbol: "video.fill", identifier: "Video call", video: true)
             }
-            .background(Color(uiColor: .tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+            .background(Color(uiColor: NCAppBranding.surfaceColor()), in: RoundedRectangle(cornerRadius: 16))
 
             if showsSilentCallOption {
                 Toggle(isOn: $startsSilently) {

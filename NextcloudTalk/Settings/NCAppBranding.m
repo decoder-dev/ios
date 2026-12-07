@@ -173,8 +173,8 @@ BOOL const useServerThemimg = NO;
 
 + (UIColor *)chatBubbleColorForOwnMessage:(BOOL)own
 {
-    return [self getDynamicColor:[NCUtils colorFromHexString:(own ? @"#F1DDE3" : @"#F0EBE5")]
-                    withDarkMode:[NCUtils colorFromHexString:(own ? @"#462632" : @"#231F26")]];
+    return [self getDynamicColor:[NCUtils colorFromHexString:(own ? @"#F2DDE4" : @"#F4EFEA")]
+                    withDarkMode:[NCUtils colorFromHexString:(own ? @"#492C3A" : @"#24242D")]];
 }
 
 + (UIColor *)chatMetadataColorForOwnMessage:(BOOL)own

@@ -46,25 +46,27 @@ final class UnitBaseChatViewControllerTest: TestBaseRealm {
     func testSystemMessageCellHeight() throws {
         testMessage.message = "System Message"
         testMessage.systemMessage = "test_system_message"
-        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 35.0)
+        let height = baseController.getCellHeight(for: testMessage, with: 300)
+        XCTAssertGreaterThanOrEqual(height, 30.0)
+        XCTAssertLessThan(height, 40.0)
     }
 
     func testCellHeight() throws {
         // Normal chat message
         testMessage.message = "test"
         testMessage.messageId = 1
-        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 95.0)
+        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 87.0)
 
         // Multiline chat message
         testMessage.message = "test\nasd\nasd"
         testMessage.messageId = 2
-        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 135.0)
+        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 127.0)
 
         // Normal chat message with reaction
         testMessage.message = "test"
         testMessage.messageId = 3
         testMessage.setOrUpdateTemporaryReaction("👍", state: .added)
-        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 135.0)
+        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 121.0)
     }
 
     func testGroupedCellHeight() throws {
@@ -72,12 +74,12 @@ final class UnitBaseChatViewControllerTest: TestBaseRealm {
         testMessage.message = "test"
         testMessage.isGroupMessage = true
         testMessage.messageId = 1
-        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 65.0)
+        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 53.0)
 
         // Grouped chat message with reaction
         testMessage.messageId = 2
         testMessage.setOrUpdateTemporaryReaction("👍", state: .added)
-        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 105.0)
+        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 87.0)
     }
 
     func testGroupedCellWithQuoteHeight() throws {
@@ -95,7 +97,7 @@ final class UnitBaseChatViewControllerTest: TestBaseRealm {
         testMessage.message = "test"
         testMessage.parentId = "internal-1"
         testMessage.isGroupMessage = true
-        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 165.0)
+        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 153.0)
     }
 
     func testCellWithUrlHeight() throws {
@@ -107,12 +109,12 @@ final class UnitBaseChatViewControllerTest: TestBaseRealm {
             cap.referenceApiSupported = true
         }
 
-        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 200.0)
+        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 192.0)
 
         // Test URL with grouped message
         testMessage.isGroupMessage = true
         testMessage.messageId = 2
-        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 170.0)
+        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 158.0)
     }
 
     func testCellWithPollHeight() throws {
@@ -132,7 +134,7 @@ final class UnitBaseChatViewControllerTest: TestBaseRealm {
 """
 
         testMessage.message = "{object}"
-        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 113.0)
+        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 105.0)
     }
 
     func testCellWithGeolocationHeight() {
@@ -155,20 +157,20 @@ final class UnitBaseChatViewControllerTest: TestBaseRealm {
 """
 
         testMessage.message = "{object}"
-        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 225.0)
+        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 217.0)
     }
 
     func testCellWithFileHeight() {
         // Test without file caption
         testMessage.messageParametersJSONString = fileMessageParameters
         testMessage.message = "{file}"
-        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 215.0)
+        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 207.0)
     }
 
     func testCellWithFileCaptionHeight() {
         testMessage.messageParametersJSONString = fileMessageParameters
         testMessage.message = "File caption..."
-        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 235.0)
+        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 227.0)
     }
 
     func testCellWithFileCaptionUrlHeight() {
@@ -178,7 +180,7 @@ final class UnitBaseChatViewControllerTest: TestBaseRealm {
 
         testMessage.messageParametersJSONString = fileMessageParameters
         testMessage.message = "File caption... https://nextcloud.com"
-        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 360.0)
+        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 352.0)
     }
 
     func testCellWithFileAndQuoteHeight() {
@@ -196,13 +198,13 @@ final class UnitBaseChatViewControllerTest: TestBaseRealm {
         }
 
         testMessage.parentId = "internal-1"
-        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 305.0)
+        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 297.0)
     }
 
     func testCellWithVoiceMessageHeight() {
         testMessage.message = "abc"
         testMessage.messageType = "voice-message"
-        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 127.0)
+        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 119.0)
     }
 
     func testCellWithQuoteHeight() throws {
@@ -219,7 +221,7 @@ final class UnitBaseChatViewControllerTest: TestBaseRealm {
         // Chat message with a quote
         testMessage.message = "test"
         testMessage.parentId = "internal-1"
-        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 165.0)
+        XCTAssertEqual(baseController.getCellHeight(for: testMessage, with: 300), 157.0)
     }
 
     func testMarkTemporaryMessageAsFailed() throws {

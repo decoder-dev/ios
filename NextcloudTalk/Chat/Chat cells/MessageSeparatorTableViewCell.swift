@@ -115,7 +115,8 @@ class MessageSeparatorTableViewCell: UITableViewCell {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
 
         self.selectionStyle = .none
-        self.contentView.backgroundColor = .systemBackground
+        self.backgroundColor = .clear
+        self.contentView.backgroundColor = NCAppBranding.backgroundColor()
 
         contentStackView.addArrangedSubview(self.separatorLabel)
         contentStackView.addArrangedSubview(self.summaryButton)

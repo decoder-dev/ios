@@ -152,7 +152,9 @@ import UIKit
 
         self.textInputbar.editorTitle.textColor = .label
 
-        if #available(iOS 26.0, *) {
+        if usesSolidChatComposer {
+            self.setupSolidChatComposer()
+        } else if #available(iOS 26.0, *) {
             self.setupGlassInputbar()
         } else {
             self.textInputbar.backgroundColor = .systemBackground
@@ -172,7 +174,7 @@ import UIKit
         self.autoCompletionView.separatorInset = .init(top: 0, left: 50, bottom: 0, right: 0)
 
         // We can't use UIColor with systemBlueColor directly, because it will switch to indigo. So make sure we actually get a blue tint here
-        self.textView.tintColor = UIColor(cgColor: UIColor.systemBlue.cgColor)
+        self.textView.tintColor = self.usesSolidChatComposer ? NCAppBranding.elementColor() : UIColor(cgColor: UIColor.systemBlue.cgColor)
 
         // Markdown formatting options
         if NCDatabaseManager.sharedInstance().serverHasTalkCapability(.markdownMessages, forAccountId: self.account.accountId) {
@@ -199,10 +201,12 @@ import UIKit
         if self.traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
             // We use a CGColor so we loose the automatic color changing of dynamic colors -> update manually
             if #unavailable(iOS 26.0) {
-                self.textView.layer.borderColor = UIColor.systemGray4.cgColor
+                if !self.usesSolidChatComposer {
+                    self.textView.layer.borderColor = UIColor.systemGray4.cgColor
+                }
             }
 
-            self.textView.tintColor = UIColor(cgColor: UIColor.systemBlue.cgColor)
+            self.textView.tintColor = self.usesSolidChatComposer ? NCAppBranding.elementColor() : UIColor(cgColor: UIColor.systemBlue.cgColor)
 
             self.setTitleView()
         } else if previousTraitCollection?.horizontalSizeClass != self.traitCollection.horizontalSizeClass || previousTraitCollection?.verticalSizeClass != self.traitCollection.verticalSizeClass {
@@ -213,8 +217,28 @@ import UIKit
 
     // MARK: - Inputbar appearance
 
+    var usesSolidChatComposer: Bool { false }
+
+    private func setupSolidChatComposer() {
+        self.textInputbar.backgroundColor = NCAppBranding.backgroundColor()
+        self.setupInputbarMetrics()
+        self.textView.backgroundColor = NCAppBranding.surfaceColor()
+        self.textView.layer.borderWidth = 0
+        self.textView.layer.cornerCurve = .continuous
+        self.textView.layer.cornerRadius = 20
+
+        for button in [self.leftButton, self.rightButton] {
+            var appearance = UIButton.Configuration.filled()
+            appearance.cornerStyle = .capsule
+            appearance.contentInsets = .zero
+            appearance.image = button.image(for: .normal)
+            appearance.baseBackgroundColor = NCAppBranding.surfaceColor()
+            appearance.baseForegroundColor = NCAppBranding.elementColor()
+            button.configuration = appearance
+        }
+    }
+
     /// Height of the textView with a single line of text, which is also the height of the inputbar buttons
-    @available(iOS 26.0, *)
     private var singleLineInputHeight: CGFloat {
         let lineHeight = (self.textView.font ?? .preferredFont(forTextStyle: .body)).lineHeight
 
@@ -222,7 +246,6 @@ import UIKit
         return max(44, ceil(lineHeight) + 16)
     }
 
-    @available(iOS 26.0, *)
     private func setupInputbarMetrics() {
         let lineHeight = (self.textView.font ?? .preferredFont(forTextStyle: .body)).lineHeight
         let singleLineInputHeight = self.singleLineInputHeight

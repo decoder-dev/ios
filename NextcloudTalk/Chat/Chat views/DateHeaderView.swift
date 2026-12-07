@@ -15,8 +15,8 @@ class DateHeaderView: UITableViewHeaderFooterView {
 
     static let maxHeight: CGFloat = 60
     static let horizontalPadding: CGFloat = 32
-    static let verticalPadding: CGFloat = 16
-    static let labelFont: UIFont = UIFont.preferredFont(forTextStyle: .footnote)
+    static let verticalPadding: CGFloat = 10
+    static let labelFont: UIFont = UIFont.preferredFont(for: .footnote, weight: .semibold)
 
     public var section: Int = 0
     public weak var delegate: DateHeaderViewDelegate?
@@ -48,7 +48,7 @@ class DateHeaderView: UITableViewHeaderFooterView {
         titleLabel.textColor = .label
 
         labelBackgroundView.clipsToBounds = true
-        labelBackgroundView.backgroundColor = .secondarySystemGroupedBackground
+        labelBackgroundView.backgroundColor = NCAppBranding.surfaceColor()
 
         addSubview(labelBackgroundView)
         addSubview(titleLabel)

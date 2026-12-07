@@ -287,8 +287,13 @@ import Toast
 
     // MARK: - View lifecycle
 
+    override var usesSolidChatComposer: Bool { true }
+
     public override func viewDidLoad() {
         super.viewDidLoad()
+
+        self.tableView?.backgroundColor = NCAppBranding.backgroundColor()
+        self.chatBackgroundView.backgroundColor = NCAppBranding.backgroundColor()
 
         self.shouldScrollToBottomAfterKeyboardShows = false
         self.isInverted = false
@@ -3826,27 +3831,30 @@ import Toast
         var width = originalWidth
 
         if message.isSystemMessage {
-            // 4 * right(10) + dateLabel(40)
-            width -= 80.0
+            width = max(1, width - SystemMessageTableViewCell.horizontalInsets)
         } else {
             width = BaseChatTableViewCell.bubbleWidth(forRowWidth: width, isOwnMessage: isOwnMessage)
             width -= BaseChatTableViewCell.bodyHorizontalInset
         }
 
-        self.textViewForSizing.attributedText = messageString
+        self.textViewForSizing.attributedText = message.isSystemMessage ? message.systemMessageFormat : messageString
 
         let bodyBounds = self.textViewForSizing.sizeThatFits(CGSize(width: width, height: CGFLOAT_MAX))
         var height = ceil(bodyBounds.height)
+
+        if message.isSystemMessage {
+            return max(30, height + 12)
+        }
 
         if message.poll != nil {
             height = PollMessageView().pollMessageBodyHeight(with: messageString.string, width: width)
         }
 
-        height += 15.0 // MessageTextTop(10) + MessageTextBottom(5)
+        height += 11.0 // Bubble body insets (7 + 4)
 
         let continuesAuthorBlock = self.fileMessageGroup(showing: message)?.continuesAuthorBlock ?? message.isGroupMessage
 
-        if (continuesAuthorBlock && !message.willShowParentMessageInThread(self.thread)) || message.isSystemMessage || isOwnMessage {
+        if (continuesAuthorBlock && !message.willShowParentMessageInThread(self.thread)) || isOwnMessage {
             if height < chatGroupedMessageCellMinimumHeight {
                 height = chatGroupedMessageCellMinimumHeight
             }
@@ -3866,7 +3874,7 @@ import Toast
 
         let willShowCompleteThreadOriginalMessage = (thread == nil && message.isThreadOriginalMessage())
         if !message.reactionsArray().isEmpty || willShowCompleteThreadOriginalMessage {
-            height += 40 // reactionsView(40)
+            height += 34 // ReactionsPart
 
             if willShowCompleteThreadOriginalMessage {
                 height += 30 // SubheaderPart(30)
@@ -3877,7 +3885,7 @@ import Toast
             height += 105
         }
 
-        if !message.isSystemMessage, message.willShowParentMessageInThread(thread) {
+        if message.willShowParentMessageInThread(thread) {
             height += 70 // quoteView(70)
         }
 
@@ -3918,13 +3926,8 @@ import Toast
             height += locationMessageCellPreviewHeight + 10 // right(10)
         }
 
-        if !message.isSystemMessage {
-            // Bubble top and bottom padding in BaseChatTableViewCell.xib.
-            height += 10
-
-            // Footer height
-            height += 20
-        }
+        height += continuesAuthorBlock ? 4 : 8 // Bubble row insets
+        height += 18 // Footer
 
         messageHeightCache.setHeight(forMessage: message, forWidth: originalWidth, withHeight: height)
 
