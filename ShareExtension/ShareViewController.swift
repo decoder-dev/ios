@@ -270,7 +270,7 @@ class ShareViewController: UITableViewController, UISearchControllerDelegate, UI
             }
 
             if shareAccount?.accountId == account.accountId {
-                action.setValue(UIImage(named: "checkmark")?.withRenderingMode(.alwaysOriginal), forKey: "image")
+                action.setValue(UIImage(named: "account-selection-tick")?.withRenderingMode(.alwaysOriginal), forKey: "image")
             }
 
             optionsActionSheet.addAction(action)

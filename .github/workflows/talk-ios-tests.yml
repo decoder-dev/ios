@@ -26,7 +26,7 @@ permissions:
 
 env:
   WORKSPACE: NextcloudTalk.xcworkspace
-  DESTINATION: platform=iOS Simulator,name=iPhone 17,OS=26.2
+  DESTINATION: platform=iOS Simulator,name=iPhone 17,OS=26.2,arch=arm64
   SIMULATOR_MODEL: iPhone 17
   SIMULATOR_VERSION: "26.2"
   SCHEME: NextcloudTalk

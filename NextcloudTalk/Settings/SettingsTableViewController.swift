@@ -436,7 +436,7 @@ class SettingsTableViewController: UITableViewController, UITextFieldDelegate, U
             }
 
             if isStoredResolution {
-                action.setValue(UIImage(named: "checkmark")?.withRenderingMode(_: .alwaysOriginal), forKey: "image")
+                action.setValue(UIImage(named: "account-selection-tick")?.withRenderingMode(_: .alwaysOriginal), forKey: "image")
             }
             optionsActionSheet.addAction(action)
         }
