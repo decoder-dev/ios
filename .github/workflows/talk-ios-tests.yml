@@ -1,5 +1,5 @@
 # Temporary workflow for simulator QA of ab1e38ff2
-name: Build and test DecoderSecure chats and calls
+name: Run the full DecoderSecure iOS test suite
 'on':
   workflow_dispatch: null
 permissions:
@@ -162,12 +162,6 @@ jobs:
         -destination '${{ env.DESTINATION }}' \
         -derivedDataPath 'DerivedData' \
         -parallel-testing-enabled NO \
-        -only-testing:NextcloudTalkUITests/UICallTest \
-        -only-testing:NextcloudTalkUITests/UIRoomTest/testConversationPreviewPreservesUnreadMessages \
-        -only-testing:NextcloudTalkUITests/UIRoomTest/testQuickReactionAddsThumbAndCanBeRemoved \
-        -only-testing:NextcloudTalkUITests/UIDecoderSecureTest \
-        -only-testing:NextcloudTalkTests/UnitBaseChatTableViewCellTest \
-        -only-testing:NextcloudTalkTests/UnitBaseChatViewControllerTest \
         -resultBundlePath 'testResult.xcresult'
     - name: Upload test results
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
