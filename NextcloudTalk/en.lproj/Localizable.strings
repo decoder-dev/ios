@@ -3012,3 +3012,23 @@
 "Add attachment" = "Add attachment";
 "Crop attachment" = "Crop attachment";
 "Uploading file" = "Uploading file";
+
+/* DecoderSecure settings and updates */
+"All releases" = "All releases";
+"App preferences" = "App preferences";
+"App updates" = "App updates";
+"Appearance" = "Appearance";
+"Check for updates" = "Check for updates";
+"Checking for updates…" = "Checking for updates…";
+"Could not check for updates" = "Could not check for updates";
+"Dark appearance" = "Dark appearance";
+"Download IPA" = "Download IPA";
+"Installed version" = "Installed version";
+"Light appearance" = "Light appearance";
+"Match system appearance" = "Match system appearance";
+"Opens your profile" = "Opens your profile";
+"Release notes" = "Release notes";
+"Sign the downloaded IPA with your iOS signing tool before installing it." = "Sign the downloaded IPA with your iOS signing tool before installing it.";
+"Sounds, badges and lock screen" = "Sounds, badges and lock screen";
+"Update available" = "Update available";
+"You’re up to date" = "You’re up to date";
