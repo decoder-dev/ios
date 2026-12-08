@@ -65,7 +65,7 @@ jobs:
       with:
         persist-credentials: false
         submodules: true
-        ref: 05245b592e2160f8ea88f1b39161d50ec0a893c9
+        ref: 2a2ca47aab5bf2c32d9adddda492ff4646fb1dbc
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         path: Pods
@@ -210,6 +210,10 @@ jobs:
             -only-testing:NextcloudTalkUITests/UICallTest
             -only-testing:NextcloudTalkUITests/UIRoomTest/testQuickReactionAddsThumbAndCanBeRemoved
             -only-testing:NextcloudTalkUITests/UIRoomTest/testConversationPreviewPreservesUnreadMessages
+            -only-testing:NextcloudTalkUITests/UIRoomTest/testShareImage
+            -only-testing:NextcloudTalkUITests/UIDecoderSecureTest/testQuickReactionSettingsKeepSelectionWhenDisabled
+            -only-testing:NextcloudTalkTests/UnitShareConfirmationOptionsTest
+            -only-testing:NextcloudTalkTests/UnitShareItemControllerTest
             -only-testing:NextcloudTalkTests/UnitBaseChatTableViewCellTest
           )
         fi
