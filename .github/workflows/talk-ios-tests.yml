@@ -22,7 +22,7 @@ permissions:
   contents: read
 env:
   WORKSPACE: NextcloudTalk.xcworkspace
-  DESTINATION: platform=iOS Simulator,name=iPhone 17,OS=26.2
+  DESTINATION: platform=iOS Simulator,name=iPhone 17,OS=26.2,arch=${{ inputs.mac == 'macos-15-intel' && 'x86_64' || 'arm64' }}
   SIMULATOR_MODEL: iPhone 17
   SIMULATOR_VERSION: '26.2'
   SCHEME: NextcloudTalk
@@ -65,7 +65,7 @@ jobs:
       with:
         persist-credentials: false
         submodules: true
-        ref: b7876a61f3888e519ccda3509881f15e854d5889
+        ref: 05245b592e2160f8ea88f1b39161d50ec0a893c9
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         path: Pods
