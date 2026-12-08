@@ -12,6 +12,7 @@ import AVFoundation
 @objcMembers public class NCUtils: NSObject {
 
     private static let nextcloudScheme = "nextcloud:"
+    private static let photoPreviewAsset = "attachment-photo-preview"
 
     public static func previewImage(forFileExtension fileExtension: String) -> String {
         return previewImage(forFileType: UTType(filenameExtension: fileExtension))
@@ -57,7 +58,7 @@ import AVFoundation
         } else if fileType.conforms(to: .movie) {
             return "file-video"
         } else if fileType.conforms(to: .image) {
-            return "file-image"
+            return photoPreviewAsset
         } else if fileType.conforms(to: .spreadsheet) {
             return "file-spreadsheet"
         } else if fileType.conforms(to: .presentation) {
@@ -76,11 +77,11 @@ import AVFoundation
     }
 
     public static func isImage(fileType: String) -> Bool {
-        return self.previewImage(forMimeType: fileType) == "file-image"
+        return self.previewImage(forMimeType: fileType) == photoPreviewAsset
     }
 
     public static func isImage(fileExtension: String) -> Bool {
-        return self.previewImage(forFileExtension: fileExtension) == "file-image"
+        return self.previewImage(forFileExtension: fileExtension) == photoPreviewAsset
     }
 
     public static func isVideo(fileType: String) -> Bool {

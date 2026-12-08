@@ -12,7 +12,6 @@ import UIKit
     public var filePath: String!
     public var fileName: String!
     public var placeholderImage: UIImage!
-    public var uploadProgress: CGFloat = 0
     public var isImage: Bool = false
     public var caption: String!
     // The caption with mention placeholders, and the parameters of those mentions
@@ -25,7 +24,6 @@ import UIKit
         self.filePath = fileURL.path
         self.fileName = fileName
         self.placeholderImage = placeholderImage
-        self.uploadProgress = 0
         self.isImage = isImage
         self.caption = ""
 

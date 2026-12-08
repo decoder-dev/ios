@@ -55,15 +55,18 @@ struct RoomInfoSwiftUIView: View {
                 if showDestructiveActions {
                     RoomInfoDestructiveSection(room: $room)
                 }
-            }.onAppear(perform: {
+            }
+            .scrollContentBackground(.hidden)
+            .onAppear {
                 if scrollToParticipantsSectionOnAppear {
                     proxy.scrollTo("participantsSection", anchor: .center)
                 }
-            })
+            }
         }
         .quickLookPreview($quickLookUrl)
         .environment(\.defaultMinListHeaderHeight, 1)
-        .background(Color(uiColor: .systemGroupedBackground))
+        .background(Color(uiColor: NCAppBranding.backgroundColor()))
+        .tint(Color(uiColor: NCAppBranding.elementColor()))
         .navigationBarTitle(Text("Conversation settings"), displayMode: .inline)
         .navigationBarHidden(false)
         .navigationTitle("")

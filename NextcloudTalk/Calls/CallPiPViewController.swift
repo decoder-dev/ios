@@ -283,11 +283,7 @@ class CallPiPViewController: AVPictureInPictureVideoCallViewController {
         localVideoRenderView.layer.cornerRadius = 8
         localVideoRenderView.layer.masksToBounds = true
 
-        // Match the waiting screen of the call view, where the theme color is darkened
-        // by a black overlay with 0.6 alpha (see AvatarBackgroundImageView)
-        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0
-        NCAppBranding.themeColor().getRed(&red, green: &green, blue: &blue, alpha: nil)
-        placeholderView.backgroundColor = UIColor(red: red * 0.4, green: green * 0.4, blue: blue * 0.4, alpha: 1)
+        placeholderView.backgroundColor = NCAppBranding.backgroundColor().resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
 
         avatarImageView.layer.masksToBounds = true
 

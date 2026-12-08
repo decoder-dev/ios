@@ -127,7 +127,7 @@ import SwiftyGif
     private lazy var activityIndicator = {
         let indicator = NCActivityIndicator(frame: .init(x: 0, y: 0, width: 100, height: 100))
         indicator.translatesAutoresizingMaskIntoConstraints = false
-        indicator.cycleColors = [.lightGray]
+        indicator.cycleColors = [NCAppBranding.elementColor().resolvedColor(with: self.traitCollection)]
 
         return indicator
     }()
@@ -173,6 +173,7 @@ import SwiftyGif
     }
 
     override func viewDidLoad() {
+        super.viewDidLoad()
         self.view.addSubview(self.zoomableView)
         self.view.addSubview(self.activityIndicator)
         self.view.addSubview(self.videoPlayButton)

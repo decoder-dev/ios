@@ -1,4 +1,4 @@
-# Temporary workflow for simulator QA of ab1e38ff2
+# Temporary workflow for simulator QA of 0c52d7692
 name: Run DecoderSecure iOS QA
 'on':
   workflow_dispatch:
@@ -200,6 +200,7 @@ jobs:
       run: |
         set -euo pipefail
         xcrun simctl privacy booted grant camera com.decoder.Talk
+        xcrun simctl privacy booted grant microphone com.decoder.Talk
 
         test_runs=(DerivedData/Build/Products/*.xctestrun)
         test "${#test_runs[@]}" -eq 1
@@ -208,6 +209,8 @@ jobs:
         if [[ "$TEST_SCOPE" == "chats-and-calls" ]]; then
           selection=(
             -only-testing:NextcloudTalkUITests/UICallTest
+            -only-testing:NextcloudTalkUITests/UIRoomTest/testChatViewControllerMentions
+            -only-testing:NextcloudTalkTests/IntegrationNCCallController
             -only-testing:NextcloudTalkUITests/UIRoomTest/testQuickReactionAddsThumbAndCanBeRemoved
             -only-testing:NextcloudTalkUITests/UIRoomTest/testConversationPreviewPreservesUnreadMessages
             -only-testing:NextcloudTalkUITests/UIRoomTest/testShareImage
@@ -227,9 +230,8 @@ jobs:
     - name: Print simulator call diagnostics
       if: ${{ failure() }}
       run: |
-        data_dir="$(xcrun simctl get_app_container booted com.decoder.Talk data)"
-        if [[ -d "$data_dir/Documents/logs" ]]; then
-          find "$data_dir/Documents/logs" -name 'debug-*.log' -exec grep -Ei 'call options|CallKit|join call|leave call' {} +
+        if app_data="$(xcrun simctl get_app_container booted com.decoder.Talk data 2>/dev/null)"; then
+          find "$app_data/Documents/logs" -name 'debug-*.log' -exec grep -Ei 'CallKit|NCCallController|joining room|joined room|leav(e|ing) call|signaling settings' {} + 2>/dev/null || true
         fi
     - name: Upload test results
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

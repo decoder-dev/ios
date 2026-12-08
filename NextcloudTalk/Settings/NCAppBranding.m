@@ -238,17 +238,28 @@ BOOL const useServerThemimg = NO;
 
 + (void)styleViewController:(UIViewController *)controller {
     UIColor *themeColor = [NCAppBranding themeColor];
+    UINavigationController *navigationController = [controller isKindOfClass:UINavigationController.class]
+        ? (UINavigationController *)controller : controller.navigationController;
+
+    controller.view.backgroundColor = [self backgroundColor];
+    controller.view.tintColor = [self elementColor];
+    if ([controller isKindOfClass:UITableViewController.class]) {
+        UITableView *tableView = ((UITableViewController *)controller).tableView;
+        tableView.separatorColor = [self getDynamicColor:[NCUtils colorFromHexString:@"#DED5CC"]
+                                          withDarkMode:[NCUtils colorFromHexString:@"#3B343D"]];
+    }
 
     if (@available(iOS 26.0, *)) {
-        controller.navigationController.navigationBar.translucent = YES;
-        [controller.view setBackgroundColor:[self backgroundColor]];
+        navigationController.navigationBar.translucent = YES;
+        navigationController.navigationBar.tintColor = [self elementColor];
+        controller.navigationItem.searchController.searchBar.searchTextField.tintColor = [self elementColor];
         return;
     }
 
-    [controller.navigationController.navigationBar setTitleTextAttributes:@{NSForegroundColorAttributeName:[NCAppBranding themeTextColor]}];
-    controller.navigationController.navigationBar.barTintColor = [NCAppBranding themeColor];
-    controller.navigationController.navigationBar.tintColor = [NCAppBranding themeTextColor];
-    controller.navigationController.navigationBar.translucent = NO;
+    [navigationController.navigationBar setTitleTextAttributes:@{NSForegroundColorAttributeName:[NCAppBranding themeTextColor]}];
+    navigationController.navigationBar.barTintColor = [NCAppBranding themeColor];
+    navigationController.navigationBar.tintColor = [NCAppBranding themeTextColor];
+    navigationController.navigationBar.translucent = NO;
     controller.tabBarController.tabBar.tintColor = [NCAppBranding themeColor];
 
     UINavigationBarAppearance *appearance = [[UINavigationBarAppearance alloc] init];

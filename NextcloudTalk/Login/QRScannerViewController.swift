@@ -43,7 +43,8 @@ class QRScannerViewController: UIViewController, DataScannerViewControllerDelega
         instructionsTextView.isEditable = false
         instructionsTextView.isSelectable = false
         instructionsTextView.isScrollEnabled = false
-        instructionsTextView.backgroundColor = UIColor.black.withAlphaComponent(0.6)
+        let overlayColor = NCAppBranding.backgroundColor().resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)).withAlphaComponent(0.86)
+        instructionsTextView.backgroundColor = overlayColor
         instructionsTextView.textColor = .white
         instructionsTextView.font = UIFont.systemFont(ofSize: 17)
         instructionsTextView.layer.cornerRadius = 8
@@ -68,7 +69,7 @@ class QRScannerViewController: UIViewController, DataScannerViewControllerDelega
         closeButton.setTitle(NSLocalizedString("Close", comment: ""), for: .normal)
         closeButton.setTitleColor(.white, for: .normal)
         closeButton.titleLabel?.font = UIFont.systemFont(ofSize: 17, weight: .semibold)
-        closeButton.backgroundColor = UIColor.black.withAlphaComponent(0.6)
+        closeButton.backgroundColor = overlayColor
         closeButton.layer.cornerRadius = 8
         closeButton.translatesAutoresizingMaskIntoConstraints = false
         closeButton.addTarget(self, action: #selector(closeButtonPressed), for: .touchUpInside)

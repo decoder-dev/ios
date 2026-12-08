@@ -61,7 +61,9 @@ struct UserStatusSwiftUIView: View {
                         }
                     }
                 }
+                .scrollContentBackground(.hidden)
             }
+            .background(Color(uiColor: NCAppBranding.backgroundColor()))
             .navigationBarTitle(Text(NSLocalizedString("Status", comment: "")), displayMode: .inline)
             .navigationBarHidden(false)
             .toolbar(content: {
@@ -98,7 +100,7 @@ struct UserStatusSwiftUIView: View {
 
     private func getTintColor() -> UIColor {
         if #available(iOS 26.0, *) {
-            return .label
+            return NCAppBranding.elementColor()
         } else {
             return NCAppBranding.themeTextColor()
         }

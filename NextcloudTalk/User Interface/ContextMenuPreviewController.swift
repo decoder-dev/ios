@@ -29,7 +29,7 @@ class ContextMenuPreviewController: UIViewController {
         previewView.clipsToBounds = true
 
         // Our cells can be translucent, the menu background behind them would shine through
-        previewView.backgroundColor = .systemBackground
+        previewView.backgroundColor = NCAppBranding.surfaceColor()
         previewView.addSubview(cellView)
 
         self.view = previewView

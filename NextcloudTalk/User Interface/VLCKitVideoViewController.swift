@@ -51,6 +51,9 @@ import MobileVLCKit
     }
 
     override func viewDidLoad() {
+        super.viewDidLoad()
+        let playbackAccent = NCAppBranding.elementColor().resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
+        self.positionSlider.minimumTrackTintColor = playbackAccent
         self.mediaPlayer = VLCMediaPlayer()
         self.mediaPlayer?.delegate = self
 
@@ -67,7 +70,7 @@ import MobileVLCKit
         self.sliderValueObserver = self.positionSlider?.observe(\.value, changeHandler: { _, _ in
             // Make sure the slider is filled to 100% at value 1 since we hid the thumb
             if self.positionSlider.value == 1 {
-                self.positionSlider.maximumTrackTintColor = .systemBlue
+                self.positionSlider.maximumTrackTintColor = playbackAccent
             } else {
                 self.positionSlider.maximumTrackTintColor = .none
             }

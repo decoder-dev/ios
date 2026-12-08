@@ -253,6 +253,8 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         self.navigationItem.searchController = searchController
 
         if #available(iOS 26.0, *) {
+            self.navigationController?.navigationBar.tintColor = NCAppBranding.elementColor()
+            searchController.searchBar.searchTextField.tintColor = NCAppBranding.elementColor()
             // Keep the search field and its cancel action together while editing.
             self.navigationItem.searchBarPlacementAllowsToolbarIntegration = false
             self.navigationItem.preferredSearchBarPlacement = .stacked

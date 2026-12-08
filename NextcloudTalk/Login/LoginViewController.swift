@@ -71,12 +71,16 @@ class LoginViewController: UIViewController, UITextFieldDelegate, UIGestureRecog
             serverTextField.isUserInteractionEnabled = false
         }
         serverTextField.textColor = .label
+        serverTextField.borderStyle = .none
         serverTextField.tintColor = NCAppBranding.elementColor()
         serverTextField.backgroundColor = NCAppBranding.surfaceColor()
-        serverTextField.layer.borderColor = NCAppBranding.elementColor().withAlphaComponent(0.55).cgColor
-        serverTextField.layer.borderWidth = 1
-        serverTextField.layer.cornerRadius = 8
+        serverTextField.layer.borderWidth = 0
+        serverTextField.layer.cornerRadius = 14
+        serverTextField.layer.cornerCurve = .continuous
         serverTextField.layer.masksToBounds = true
+        serverTextField.keyboardType = .URL
+        serverTextField.textContentType = .URL
+        serverTextField.autocorrectionType = .no
         serverTextField.leftView = UIView(frame: CGRect(x: 0, y: 0, width: 12, height: 40))
         serverTextField.leftViewMode = .always
         serverTextField.rightView = UIView(frame: CGRect(x: 0, y: 0, width: 42, height: 40))
@@ -87,7 +91,8 @@ class LoginViewController: UIViewController, UITextFieldDelegate, UIGestureRecog
         serverLabel.textColor = .secondaryLabel
         serverLabel.font = .preferredFont(forTextStyle: .footnote)
         serverLabel.adjustsFontForContentSizeCategory = true
-        serverLabel.text = NSLocalizedString("This is the web address you use to access your server in your web browser.", comment: "")
+        serverLabel.text = NSLocalizedString("Server", comment: "")
+        serverTextField.accessibilityLabel = serverLabel.text
 
         // Login button
         loginButton.setTitle(NSLocalizedString("Log in", comment: ""), for: .normal)

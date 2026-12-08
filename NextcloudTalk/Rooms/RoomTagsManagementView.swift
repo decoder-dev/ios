@@ -88,6 +88,9 @@ struct RoomTagsManagementView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Color(uiColor: NCAppBranding.backgroundColor()))
+        .tint(Color(uiColor: NCAppBranding.elementColor()))
         .navigationBarTitle(Text(NSLocalizedString("Manage tags", comment: "")), displayMode: .inline)
         .navigationBarHidden(false)
         .toolbar {

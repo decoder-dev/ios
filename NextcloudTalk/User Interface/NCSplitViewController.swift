@@ -13,6 +13,8 @@
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        self.view.backgroundColor = NCAppBranding.backgroundColor()
+        self.view.tintColor = NCAppBranding.elementColor()
         self.delegate = self
         self.preferredDisplayMode = .oneBesideSecondary
 

@@ -168,8 +168,12 @@ import SwiftUI
             guard let controller = self?.presentedViewController as? UIHostingController<ChatCallOptionsSheet>,
                   !controller.isBeingDismissed else { return }
             controller.dismiss(animated: true) { [weak self] in
-                guard let self, self.viewIfLoaded?.window != nil, !self.isLeavingChat, !self.offlineMode,
-                      self.room.hasCall || self.room.userCanStartCall else { return }
+                guard let self else { return }
+                guard self.viewIfLoaded?.window != nil, !self.isLeavingChat, !self.offlineMode,
+                      self.room.hasCall || self.room.userCanStartCall else {
+                    NCLog.log("Call options selection expired before the call could start")
+                    return
+                }
                 self.startCall(withVideo: video, silently: silent && !self.room.hasCall, button: self.callOptionsButton)
             }
         }

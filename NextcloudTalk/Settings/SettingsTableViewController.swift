@@ -105,6 +105,9 @@ class SettingsTableViewController: UITableViewController, UITextFieldDelegate, U
 
         typingIndicatorSwitch.frame = .zero
         typingIndicatorSwitch.addTarget(self, action: #selector(typingIndicatorValueChanged(_:)), for: .valueChanged)
+        for toggle in [contactSyncSwitch, readStatusSwitch, includeInRecentsSwitch, typingIndicatorSwitch] {
+            toggle.onTintColor = NCAppBranding.brandColor()
+        }
 
         // Account images are rendered at the display scale, so they have to be regenerated when it changes
         if #available(iOS 17.0, *) {
@@ -436,7 +439,7 @@ class SettingsTableViewController: UITableViewController, UITextFieldDelegate, U
             }
 
             if isStoredResolution {
-                action.setValue(UIImage(named: "checkmark")?.withRenderingMode(_: .alwaysOriginal), forKey: "image")
+                action.setValue(UIImage(named: "account-selection-tick")?.withRenderingMode(_: .alwaysOriginal), forKey: "image")
             }
             optionsActionSheet.addAction(action)
         }
@@ -1168,6 +1171,9 @@ private struct QuickReactionSettingsView: View {
             }
             .disabled(!enabled)
         }
+        .scrollContentBackground(.hidden)
+        .background(Color(uiColor: NCAppBranding.backgroundColor()))
+        .tint(Color(uiColor: NCAppBranding.elementColor()))
         .navigationBarTitleDisplayMode(.inline)
     }
 

@@ -86,9 +86,6 @@ class CallViewController: UIViewController,
     @IBOutlet public var screensharingView: NCZoomableView!
     @IBOutlet public var closeScreensharingButton: UIButton!
     @IBOutlet public var toggleChatButton: UIButton!
-    @IBOutlet public var waitingView: UIView!
-    @IBOutlet public var waitingLabel: UILabel!
-    @IBOutlet public var avatarBackgroundImageView: AvatarBackgroundImageView!
     @IBOutlet public var titleView: NCChatTitleView!
     @IBOutlet public var callTimeLabel: UILabel!
     @IBOutlet public var screenshareLabelContainer: UIView!
@@ -115,6 +112,14 @@ class CallViewController: UIViewController,
     @IBOutlet private var bottomBarView: UIView!
     @IBOutlet private var bottomBarButtonStackView: UIStackView!
     @IBOutlet private var sideBarView: UIView!
+
+    private let callAppearance = UITraitCollection(userInterfaceStyle: .dark)
+    private let waitingAvatar = AvatarImageView(frame: .zero)
+    private let waitingTitleLabel = UILabel()
+    private let waitingStatusLabel = UILabel()
+    private let waitingSpinner = UIActivityIndicatorView(style: .medium)
+    private lazy var waitingView = makeWaitingView()
+    private var waitingAvatarRoomToken: String?
 
     private let sidebarWidth = 350.0
     private let reactionViewAnimationDuration = 2.0
@@ -163,7 +168,7 @@ class CallViewController: UIViewController,
     private var connectingSoundAlreadyPlayed = false
     private var buttonFeedbackGenerator = UIImpactFeedbackGenerator(style: .light)
     private var localVideoDragStartingPoint: CGPoint?
-    private var airplayView = AVRoutePickerView(frame: .init(x: 0, y: 0, width: 48, height: 32))
+    private let airplayView = AVRoutePickerView(frame: .zero)
     private var pendingPeerUpdates: [PendingCellUpdate] = []
     private var barButtonsConfiguration = UIImage.SymbolConfiguration(pointSize: 20)
     private var lastScheduledReaction: CGFloat = 0
@@ -249,7 +254,21 @@ class CallViewController: UIViewController,
         self.screensharingView.clipsToBounds = true
         self.setupScreensharingOverlays()
 
-        self.hangUpButton.layer.cornerRadius = self.hangUpButton.frame.height / 2
+        let backdrop = NCAppBranding.backgroundColor().resolvedColor(with: self.callAppearance)
+        self.view.backgroundColor = backdrop
+        self.topBarView.backgroundColor = backdrop
+        self.collectionView.backgroundColor = backdrop
+        self.bottomBarView.backgroundColor = NCAppBranding.surfaceColor().resolvedColor(with: self.callAppearance)
+        self.bottomBarView.layer.cornerRadius = 24
+        self.bottomBarView.layer.cornerCurve = .continuous
+
+        self.hangUpButton.layer.cornerRadius = 26
+        for button in self.bottomBarButtonStackView.arrangedSubviews.compactMap({ $0 as? UIButton }) {
+            button.heightAnchor.constraint(equalToConstant: 44).isActive = true
+            button.layer.cornerRadius = 22
+            button.backgroundColor = UIColor(white: 1, alpha: 0.08)
+        }
+
         self.closeScreensharingButton.layer.cornerRadius = 16
 
         self.collectionView.layer.cornerRadius = 22
@@ -260,6 +279,7 @@ class CallViewController: UIViewController,
 
         self.airplayView.tintColor = .white
         self.airplayView.activeTintColor = .white
+        self.airplayView.translatesAutoresizingMaskIntoConstraints = false
 
         self.audioMuteButton.accessibilityLabel = NSLocalizedString("Microphone", comment: "")
         self.audioMuteButton.accessibilityValue = NSLocalizedString("Microphone enabled", comment: "")
@@ -326,8 +346,11 @@ class CallViewController: UIViewController,
         self.updateViewModeButton()
 
         // Text color should be always white in the call view
+        self.titleView.overrideUserInterfaceStyle = .dark
         self.titleView.titleTextColor = .white
+        self.titleView.showSubtitle = false
         self.titleView.update(for: room)
+        self.callTimeLabel.font = .monospacedDigitSystemFont(ofSize: 15, weight: .semibold)
 
         self.titleView.delegate = self
         self.collectionView.delegate = self
@@ -343,12 +366,12 @@ class CallViewController: UIViewController,
 
         self.setupPictureInPicture()
 
-        self.createWaitingScreen()
-
         // We hide localVideoView until we receive it from cameraController
         self.setLocalVideoViewWrapperHidden(true)
         self.localVideoViewWrapper.layer.cornerRadius = 15
         self.localVideoViewWrapper.layer.masksToBounds = true
+        self.localVideoViewWrapper.layer.borderWidth = 1
+        self.localVideoViewWrapper.layer.borderColor = UIColor(white: 1, alpha: 0.2).cgColor
 
         // Both are placed by frame and have no constraints, so Auto Layout would treat them as ambiguous
         self.localVideoViewWrapper.translatesAutoresizingMaskIntoConstraints = true
@@ -1043,10 +1066,13 @@ class CallViewController: UIViewController,
     // MARK: - Call Controller delegate
 
     func callControllerDidJoinCall(_ callController: NCCallController) {
-        self.setCallStateForPeersInCall()
-
         DispatchQueue.main.async {
             guard self.callController === callController, !self.hangingUp else { return }
+            if self.peerStore.peers.isEmpty {
+                self.setCallState(.waitingParticipants)
+            } else {
+                self.setCallStateForPeersInCall()
+            }
             CallKitManager.shared.reportOutgoingCallConnected(inRoom: self.room.token, accountId: self.room.accountId)
         }
 
@@ -1525,45 +1551,111 @@ class CallViewController: UIViewController,
 
     // MARK: - Waiting screen
 
-    func createWaitingScreen() {
-        self.avatarBackgroundImageView.backgroundColor = NCAppBranding.themeColor()
+    private func makeWaitingView() -> UIView {
+        let scrollView = UIScrollView()
+        scrollView.overrideUserInterfaceStyle = .dark
+        scrollView.contentInsetAdjustmentBehavior = .never
 
-        if self.room.type == .oneToOne {
-            let bgColor = ColorGenerator.shared.usernameToColor(self.room.displayName)
-            self.avatarBackgroundImageView.backgroundColor = bgColor.withAlphaComponent(0.8)
+        waitingAvatar.clipsToBounds = true
+        waitingAvatar.layer.cornerRadius = 44
+        waitingAvatar.layer.borderWidth = 1
+        waitingAvatar.layer.borderColor = UIColor(white: 1, alpha: 0.14).cgColor
+        waitingAvatar.isAccessibilityElement = false
+
+        waitingTitleLabel.font = .preferredFont(forTextStyle: .title2)
+        waitingTitleLabel.textColor = .white
+        waitingTitleLabel.accessibilityTraits.insert(.header)
+        waitingStatusLabel.font = .preferredFont(forTextStyle: .subheadline)
+        waitingStatusLabel.textColor = .secondaryLabel
+        waitingStatusLabel.accessibilityIdentifier = "callWaitingStatus"
+        for label in [waitingTitleLabel, waitingStatusLabel] {
+            label.textAlignment = .center
+            label.numberOfLines = 0
+            label.adjustsFontForContentSizeCategory = true
         }
 
-        self.setWaitingScreenText()
-    }
+        waitingSpinner.color = NCAppBranding.elementColor()
+        waitingSpinner.hidesWhenStopped = true
+        waitingSpinner.isAccessibilityElement = false
 
-    func setWaitingScreenText() {
-        var waitingMessage = NSLocalizedString("Waiting for others to join call …", comment: "")
+        let stack = UIStackView(arrangedSubviews: [waitingAvatar, waitingTitleLabel, waitingStatusLabel, waitingSpinner])
+        stack.axis = .vertical
+        stack.alignment = .center
+        stack.spacing = 10
+        stack.setCustomSpacing(20, after: waitingAvatar)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        scrollView.addSubview(stack)
 
-        if self.room.type == .oneToOne {
-            waitingMessage = String(format: NSLocalizedString("Waiting for %@ to join call …", comment: ""), self.room.displayName)
-        }
+        let content = scrollView.contentLayoutGuide
+        let viewport = scrollView.frameLayoutGuide
+        let fillViewport = content.heightAnchor.constraint(equalTo: viewport.heightAnchor)
+        fillViewport.priority = .defaultLow
 
-        if currentCallState == .reconnecting {
-            waitingMessage = NSLocalizedString("Connecting to the call …", comment: "")
-        }
+        NSLayoutConstraint.activate([
+            content.widthAnchor.constraint(equalTo: viewport.widthAnchor),
+            content.heightAnchor.constraint(greaterThanOrEqualTo: viewport.heightAnchor),
+            fillViewport,
+            stack.centerXAnchor.constraint(equalTo: content.centerXAnchor),
+            stack.centerYAnchor.constraint(equalTo: content.centerYAnchor),
+            stack.widthAnchor.constraint(lessThanOrEqualToConstant: 520),
+            stack.leadingAnchor.constraint(greaterThanOrEqualTo: content.leadingAnchor, constant: 20),
+            stack.trailingAnchor.constraint(lessThanOrEqualTo: content.trailingAnchor, constant: -20),
+            stack.topAnchor.constraint(greaterThanOrEqualTo: content.topAnchor, constant: 16),
+            stack.bottomAnchor.constraint(lessThanOrEqualTo: content.bottomAnchor, constant: -16),
+            waitingAvatar.widthAnchor.constraint(equalToConstant: 88),
+            waitingAvatar.heightAnchor.constraint(equalTo: waitingAvatar.widthAnchor)
+        ])
 
-        if currentCallState == .switchingToAnotherRoom {
-            waitingMessage = NSLocalizedString("Switching to another conversation …", comment: "")
-        }
-
-        self.waitingLabel.text = waitingMessage
+        return scrollView
     }
 
     func showWaitingScreen() {
         DispatchQueue.main.async {
-            self.setWaitingScreenText()
-            self.collectionView.backgroundView = self.waitingView
+            guard !self.hangingUp else { return }
+            let status: String
+            switch self.currentCallState {
+            case .joining:
+                status = NSLocalizedString("Connecting to the call …", comment: "")
+            case .waitingParticipants:
+                status = self.room.type == .oneToOne
+                    ? String.localizedStringWithFormat(NSLocalizedString("Waiting for %@ to join call …", comment: ""), self.room.displayName ?? "")
+                    : NSLocalizedString("Waiting for others to join call …", comment: "")
+            case .reconnecting:
+                status = NSLocalizedString("Reconnecting to the call …", comment: "")
+            case .switchingToAnotherRoom:
+                status = NSLocalizedString("Switching to another conversation …", comment: "")
+            default:
+                return
+            }
+
+            if self.collectionView.backgroundView !== self.waitingView {
+                self.collectionView.backgroundView = self.waitingView
+            }
+            self.waitingTitleLabel.text = self.room.displayName
+            if self.waitingAvatarRoomToken != self.room.token {
+                self.waitingAvatarRoomToken = self.room.token
+                self.waitingAvatar.prepareForReuse()
+                self.waitingAvatar.backgroundColor = NCAppBranding.surfaceColor().resolvedColor(with: self.callAppearance)
+                self.waitingAvatar.setAvatar(for: self.room)
+            }
+            self.waitingStatusLabel.text = status
+            self.titleView.isHidden = true
+            self.callTimeLabel.isHidden = true
+            if self.currentCallState == .waitingParticipants {
+                self.waitingSpinner.stopAnimating()
+            } else {
+                self.waitingSpinner.startAnimating()
+            }
         }
     }
 
     func hideWaitingScreen() {
         DispatchQueue.main.async {
+            guard self.currentCallState == .inCall else { return }
+            self.waitingSpinner.stopAnimating()
             self.collectionView.backgroundView = nil
+            self.titleView.isHidden = false
+            self.updateCallTimeVisibility()
         }
     }
 
@@ -1694,6 +1786,7 @@ class CallViewController: UIViewController,
             }
 
             self.audioMuteButton.accessibilityValue = micStatusString
+            self.updateMediaButton(self.audioMuteButton, emphasized: !isActive)
         }
     }
 
@@ -1716,7 +1809,22 @@ class CallViewController: UIViewController,
             }
 
             self.videoDisableButton.accessibilityValue = cameraStatusString
+            self.updateMediaButton(self.videoDisableButton, emphasized: !isActive)
         }
+    }
+
+    private func updateMediaButton(_ button: UIButton, emphasized: Bool) {
+        button.backgroundColor = emphasized
+            ? NCAppBranding.chatBubbleColor(isOwnMessage: true).resolvedColor(with: self.callAppearance)
+            : UIColor(white: 1, alpha: 0.08)
+        button.tintColor = emphasized
+            ? NCAppBranding.chatMetadataColor(isOwnMessage: true).resolvedColor(with: self.callAppearance)
+            : .white
+    }
+
+    private func updateCallTimeVisibility() {
+        self.callTimeLabel.isHidden = self.currentCallState != .inCall ||
+            !NCDatabaseManager.sharedInstance().serverHasTalkCapability(.recordingV1, forAccountId: self.room.accountId)
     }
 
     func setVideoDisableButtonEnabled(_ isEnabled: Bool) {
@@ -1736,8 +1844,7 @@ class CallViewController: UIViewController,
 
             self.reactionButton.isHidden = self.room.callReactions.isEmpty
 
-            // Only when the server supports recording-v1 we have access to callStartTime, otherwise hide the label
-            self.callTimeLabel.isHidden = !NCDatabaseManager.sharedInstance().serverHasTalkCapability(.recordingV1)
+            self.updateCallTimeVisibility()
 
             let audioController = NCAudioController.shared
             self.speakerButton.isHidden = !audioController.isAudioRouteChangeable
@@ -1751,18 +1858,11 @@ class CallViewController: UIViewController,
                 self.recordingButton.tintColor = .systemRed
             }
 
-            // When the horizontal size is compact (e.g. iPhone portrait) we don't show the 'End call' text on the button
-            // Don't make assumptions about the device here, because with split screen even an iPad can have a compact width
-            if self.traitCollection.horizontalSizeClass == .compact {
-                self.setHangUpButtonWithTitle(false)
-                self.titleView.isHidden = true
-            } else {
-                self.setHangUpButtonWithTitle(true)
-                self.titleView.isHidden = false
-            }
+            self.setHangUpButtonWithTitle(self.traitCollection.horizontalSizeClass != .compact)
 
             self.hideOverflowingBottomBarButtons()
 
+            self.hangUpButton.showsMenuAsPrimaryAction = false
             if (self.room.canModerate || self.room.type == .oneToOne),
                NCDatabaseManager.sharedInstance().serverHasTalkCapability(.publishingPermissions, forAccountId: self.room.accountId) {
 
@@ -1781,6 +1881,8 @@ class CallViewController: UIViewController,
                 alternativeHangUpAction.attributes = .destructive
 
                 self.hangUpButton.menu = UIMenu(children: [alternativeHangUpAction])
+            } else {
+                self.hangUpButton.menu = nil
             }
         }
     }
@@ -1799,10 +1901,10 @@ class CallViewController: UIViewController,
         let buttonWidth: CGFloat = 44
         let margin: CGFloat = 8
         let spacing = bottomBarButtonStackView.spacing
-        let hangUpButtonWidth = max(hangUpButton.intrinsicContentSize.width, 48)
+        let hangUpButtonWidth = max(hangUpButton.intrinsicContentSize.width, 52)
 
         // The stack view may move from the center up to the leading edge, but must keep its gap to the hang up button
-        let availableWidth = barWidth - hangUpButtonWidth - 2 * margin
+        let availableWidth = barWidth - hangUpButtonWidth - 3 * margin
         var visibleButtonCount = bottomBarButtonStackView.arrangedSubviews.filter { !$0.isHidden }.count
 
         for button in bottomBarOverflowButtons where !button.isHidden {
@@ -2376,7 +2478,15 @@ class CallViewController: UIViewController,
             self.speakerButton.setImage(nil, for: .normal)
             self.speakerButton.accessibilityValue = NSLocalizedString("AirPlay button", comment: "")
             self.speakerButton.accessibilityHint = NSLocalizedString("Double tap to select different audio routes", comment: "")
-            self.speakerButton.addSubview(self.airplayView)
+            if self.airplayView.superview == nil {
+                self.speakerButton.addSubview(self.airplayView)
+                NSLayoutConstraint.activate([
+                    self.airplayView.leadingAnchor.constraint(equalTo: self.speakerButton.leadingAnchor),
+                    self.airplayView.trailingAnchor.constraint(equalTo: self.speakerButton.trailingAnchor),
+                    self.airplayView.topAnchor.constraint(equalTo: self.speakerButton.topAnchor),
+                    self.airplayView.bottomAnchor.constraint(equalTo: self.speakerButton.bottomAnchor)
+                ])
+            }
         }
     }
 

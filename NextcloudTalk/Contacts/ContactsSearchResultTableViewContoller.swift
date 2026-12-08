@@ -22,6 +22,7 @@ import UIKit
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        NCAppBranding.styleViewController(self)
 
         self.tableView.register(UINib(nibName: kContactsTableCellNibName, bundle: nil), forCellReuseIdentifier: kContactCellIdentifier)
 

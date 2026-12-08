@@ -106,8 +106,10 @@ struct ScheduleMeetingSwiftUIView: View {
                         }
                     }
                 }
+                .scrollContentBackground(.hidden)
             }
-            .background(Color(uiColor: .systemGroupedBackground))
+            .background(Color(uiColor: NCAppBranding.backgroundColor()))
+            .tint(Color(uiColor: NCAppBranding.elementColor()))
             .navigationBarTitle(Text("Schedule a meeting"), displayMode: .inline)
             .navigationBarHidden(false)
             .toolbar(content: {
