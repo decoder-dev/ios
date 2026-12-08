@@ -147,8 +147,8 @@ import UIKit
         // Ensure that we only show an arrow and not the full "Back" text
         self.navigationItem.backButtonDisplayMode = .minimal
 
-        self.view.backgroundColor = .systemBackground
-        self.tableView?.backgroundColor = .systemBackground
+        self.view.backgroundColor = NCAppBranding.backgroundColor()
+        self.tableView?.backgroundColor = NCAppBranding.backgroundColor()
 
         self.textInputbar.editorTitle.textColor = .label
 
@@ -167,7 +167,7 @@ import UIKit
         self.autoCompletionView.register(AutoCompletionTableViewCell.self, forCellReuseIdentifier: AutoCompletionTableViewCell.identifier)
         self.registerPrefixes(forAutoCompletion: ["@"])
 
-        self.autoCompletionView.backgroundColor = .systemBackground
+        self.autoCompletionView.backgroundColor = NCAppBranding.surfaceColor()
         self.autoCompletionView.sectionHeaderTopPadding = 0
 
         // Align separators to ChatMessageTableViewCell's title label

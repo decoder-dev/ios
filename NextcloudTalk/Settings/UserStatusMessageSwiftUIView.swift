@@ -110,7 +110,9 @@ struct UserStatusMessageSwiftUIView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(uiColor: .systemGroupedBackground))
+        .scrollContentBackground(.hidden)
+        .background(Color(uiColor: NCAppBranding.backgroundColor()))
+        .tint(Color(uiColor: NCAppBranding.elementColor()))
         .navigationBarTitle(Text(NSLocalizedString("Status message", comment: "")), displayMode: .inline)
         .navigationBarHidden(false)
         .onAppear {

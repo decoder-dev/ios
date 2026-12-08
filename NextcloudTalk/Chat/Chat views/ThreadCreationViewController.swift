@@ -57,12 +57,15 @@ class ThreadCreationViewController: InputbarViewController, UITextFieldDelegate 
     public override func viewDidLoad() {
         super.viewDidLoad()
 
-        self.view.backgroundColor = .systemBackground
+        self.view.backgroundColor = NCAppBranding.backgroundColor()
+        self.titleTextField.tintColor = NCAppBranding.elementColor()
 
         self.setupSheetPresentation()
         self.setupDismissKeyboardOnTap()
         self.titleTextField.delegate = self
     }
+
+    override var usesSolidChatComposer: Bool { true }
 
     private func setupSheetPresentation() {
         guard let sheet = sheetPresentationController else { return }

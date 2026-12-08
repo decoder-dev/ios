@@ -8,7 +8,7 @@ import UIKit
 // Unobtrusive download progress shown on top of an already visible preview
 @objcMembers class MediaDownloadIndicatorView: UIView {
 
-    private static let preferredSize: CGFloat = 32
+    private static let preferredSize: CGFloat = 44
 
     private var retryHandler: (() -> Void)?
     private var backgroundView: UIVisualEffectView?

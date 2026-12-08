@@ -111,11 +111,13 @@ class ShareViewController: UITableViewController, UISearchControllerDelegate, UI
         searchController.delegate = self
         searchController.searchResultsUpdater = self
         searchController.searchBar.sizeToFit()
+        searchController.searchBar.placeholder = NSLocalizedString("Search chats", comment: "")
 
         self.navigationItem.searchController = searchController
         self.navigationItem.hidesSearchBarWhenScrolling = false
 
         NCAppBranding.styleViewController(self)
+        NCAppBranding.styleViewController(resultTableViewController)
 
         self.navigationItem.title = forwarding ? NSLocalizedString("Forward to", comment: "") : NSLocalizedString("Share with", comment: "")
 
@@ -425,7 +427,7 @@ class ShareViewController: UITableViewController, UISearchControllerDelegate, UI
     }
 
     override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
-        return ShareTableViewCell.cellHeight
+        return UIFontMetrics(forTextStyle: .headline).scaledValue(for: ShareTableViewCell.cellHeight, compatibleWith: tableView.traitCollection)
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {

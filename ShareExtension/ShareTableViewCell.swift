@@ -23,6 +23,9 @@ class ShareTableViewCell: UITableViewCell {
         avatarImageView.layer.masksToBounds = true
         avatarImageView.backgroundColor = NCAppBranding.placeholderColor()
         avatarImageView.contentMode = .center
+        titleLabel.font = .preferredFont(forTextStyle: .headline)
+        titleLabel.adjustsFontForContentSizeCategory = true
+        titleLabel.lineBreakMode = .byTruncatingTail
     }
 
     override func prepareForReuse() {

@@ -105,6 +105,9 @@ class SettingsTableViewController: UITableViewController, UITextFieldDelegate, U
 
         typingIndicatorSwitch.frame = .zero
         typingIndicatorSwitch.addTarget(self, action: #selector(typingIndicatorValueChanged(_:)), for: .valueChanged)
+        for toggle in [contactSyncSwitch, readStatusSwitch, includeInRecentsSwitch, typingIndicatorSwitch] {
+            toggle.onTintColor = NCAppBranding.brandColor()
+        }
 
         // Account images are rendered at the display scale, so they have to be regenerated when it changes
         if #available(iOS 17.0, *) {
@@ -1168,6 +1171,9 @@ private struct QuickReactionSettingsView: View {
             }
             .disabled(!enabled)
         }
+        .scrollContentBackground(.hidden)
+        .background(Color(uiColor: NCAppBranding.backgroundColor()))
+        .tint(Color(uiColor: NCAppBranding.elementColor()))
         .navigationBarTitleDisplayMode(.inline)
     }
 

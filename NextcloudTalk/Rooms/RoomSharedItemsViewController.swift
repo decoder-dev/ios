@@ -113,7 +113,7 @@ class RoomSharedItemsViewController: UIViewController,
 
     private lazy var collectionView: UICollectionView = {
         let collectionView = UICollectionView(frame: .zero, collectionViewLayout: self.waterfallLayout)
-        collectionView.backgroundColor = .systemGroupedBackground
+        collectionView.backgroundColor = NCAppBranding.backgroundColor()
         collectionView.alwaysBounceVertical = true
         collectionView.dataSource = self
         collectionView.delegate = self
@@ -162,7 +162,7 @@ class RoomSharedItemsViewController: UIViewController,
         NCAppBranding.styleViewController(self)
 
         self.navigationItem.title = NSLocalizedString("Shared items", comment: "")
-        self.view.backgroundColor = .systemGroupedBackground
+        self.view.backgroundColor = NCAppBranding.backgroundColor()
 
         self.view.addSubview(self.typeFilterView)
         self.view.addSubview(self.tableView)

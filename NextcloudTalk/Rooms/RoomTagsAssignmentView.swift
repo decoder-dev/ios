@@ -58,6 +58,9 @@ struct RoomTagsAssignmentView: View {
                 })
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Color(uiColor: NCAppBranding.backgroundColor()))
+        .tint(Color(uiColor: NCAppBranding.elementColor()))
         .navigationBarTitle(Text(NSLocalizedString("Tags", comment: "'Tags' meaning 'Conversation tags'")), displayMode: .inline)
         .navigationBarHidden(false)
         .toolbar {

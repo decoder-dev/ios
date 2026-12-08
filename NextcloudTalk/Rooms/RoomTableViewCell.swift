@@ -44,6 +44,11 @@ import Foundation
         self.selectionStyle = .none
     }
 
+    public override func setHighlighted(_ highlighted: Bool, animated: Bool) {
+        super.setHighlighted(highlighted, animated: animated)
+        self.updateBackground()
+    }
+
     public override func prepareForReuse() {
         super.prepareForReuse()
 
@@ -73,11 +78,11 @@ import Foundation
         // Without this, isSelected always reports false: its setter calls into this method
         super.setSelected(selected, animated: animated)
 
-        if selected {
-            self.containerView.backgroundColor = NCAppBranding.elementColorBackground()
-        } else {
-            self.containerView.backgroundColor = .clear
-        }
+        self.updateBackground()
+    }
+
+    private func updateBackground() {
+        self.containerView?.backgroundColor = self.isSelected || self.isHighlighted ? NCAppBranding.elementColorBackground() : .clear
     }
 
     public func setUnread(messages number: Int, mentioned: Bool, groupMentioned: Bool) {

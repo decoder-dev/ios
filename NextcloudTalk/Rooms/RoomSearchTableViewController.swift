@@ -28,6 +28,7 @@ class RoomSearchTableViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        NCAppBranding.styleViewController(self)
 
         self.tableView.register(UINib(nibName: RoomTableViewCell.nibName, bundle: nil), forCellReuseIdentifier: RoomTableViewCell.identifier)
         self.tableView.rowHeight = UITableView.automaticDimension

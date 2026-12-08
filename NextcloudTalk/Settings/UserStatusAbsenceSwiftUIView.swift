@@ -79,7 +79,9 @@ struct UserStatusAbsenceSwiftUIView: View {
                                 disabled: Binding.constant(!absenceStatus.isValid))
             }
         }
-        .background(Color(uiColor: .systemGroupedBackground))
+        .scrollContentBackground(.hidden)
+        .background(Color(uiColor: NCAppBranding.backgroundColor()))
+        .tint(Color(uiColor: NCAppBranding.elementColor()))
         .navigationBarTitle(Text("Absence"), displayMode: .inline)
         .navigationBarHidden(false)
     }

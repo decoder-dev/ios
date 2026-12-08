@@ -61,6 +61,8 @@ class ShareConfirmationCollectionViewCell: UICollectionViewCell {
 
         let fullWidth = card.widthAnchor.constraint(equalTo: contentView.widthAnchor, constant: -32)
         fullWidth.priority = .defaultHigh
+        let availableWidth = card.widthAnchor.constraint(lessThanOrEqualTo: contentView.widthAnchor, constant: -32)
+        availableWidth.priority = .init(999)
         let previewHeight = previewView.heightAnchor.constraint(equalTo: contentView.heightAnchor, multiplier: 0.64)
         previewHeight.priority = .defaultHigh
         let previewHeightLimit = previewView.heightAnchor.constraint(lessThanOrEqualToConstant: 380)
@@ -69,7 +71,7 @@ class ShareConfirmationCollectionViewCell: UICollectionViewCell {
         fitAboveKeyboard.priority = .init(999)
 
         NSLayoutConstraint.activate([
-            fullWidth, previewHeight, previewHeightLimit, fitAboveKeyboard,
+            fullWidth, availableWidth, previewHeight, previewHeightLimit, fitAboveKeyboard,
             card.widthAnchor.constraint(lessThanOrEqualToConstant: 520),
             card.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
             card.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),

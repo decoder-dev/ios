@@ -68,7 +68,7 @@ class GiphyPickerViewController: UIViewController {
 
     private lazy var collectionView: UICollectionView = {
         let collectionView = UICollectionView(frame: .zero, collectionViewLayout: self.waterfallLayout)
-        collectionView.backgroundColor = .systemBackground
+        collectionView.backgroundColor = NCAppBranding.backgroundColor()
         collectionView.alwaysBounceVertical = true
         collectionView.keyboardDismissMode = .onDrag
         collectionView.dataSource = self
@@ -114,7 +114,8 @@ class GiphyPickerViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        self.view.backgroundColor = .systemBackground
+        self.view.backgroundColor = NCAppBranding.backgroundColor()
+        self.view.tintColor = NCAppBranding.elementColor()
         // Not localized: "GIF" is a file format and "Giphy" a company name
         self.navigationItem.title = "GIF (Giphy)"
         self.navigationItem.searchController = self.searchController

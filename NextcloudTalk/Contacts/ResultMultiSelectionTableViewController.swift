@@ -16,6 +16,7 @@ class ResultMultiSelectionTableViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        NCAppBranding.styleViewController(self)
 
         self.tableView.register(UINib(nibName: kContactsTableCellNibName, bundle: nil), forCellReuseIdentifier: kContactCellIdentifier)
         // Align header's title to ContactsTableViewCell's label

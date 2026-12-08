@@ -99,9 +99,10 @@ import UIKit
     }
 
     override func viewDidLoad() {
+        super.viewDidLoad()
         NCAppBranding.styleViewController(self)
 
-        self.view.backgroundColor = .systemBackground
+        self.view.backgroundColor = NCAppBranding.backgroundColor()
         self.setupNavigationBar()
 
         self.pageController.delegate = self
@@ -146,11 +147,13 @@ import UIKit
         self.navigationController?.setToolbarHidden(false, animated: false)
 
         let appearance = UIToolbarAppearance()
-        appearance.backgroundColor = .secondarySystemBackground
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundColor = NCAppBranding.surfaceColor()
 
         self.navigationController?.toolbar.standardAppearance = appearance
         self.navigationController?.toolbar.compactAppearance = appearance
         self.navigationController?.toolbar.scrollEdgeAppearance = appearance
+        self.navigationController?.toolbar.tintColor = NCAppBranding.elementColor()
 
         let fixedSpace = UIBarButtonItem(barButtonSystemItem: .fixedSpace, target: nil, action: nil)
         fixedSpace.width = 20

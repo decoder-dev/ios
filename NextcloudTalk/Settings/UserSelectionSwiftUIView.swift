@@ -72,7 +72,8 @@ struct UserSelectionSwiftUIView: View {
         VStack {
             userList.scrollContentBackground(.hidden)
         }
-        .background(Color(uiColor: .systemGroupedBackground))
+        .background(Color(uiColor: NCAppBranding.backgroundColor()))
+        .tint(Color(uiColor: NCAppBranding.elementColor()))
         .navigationBarTitle(Text("Absence"), displayMode: .inline)
         .navigationBarHidden(false)
         .onAppear {

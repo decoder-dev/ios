@@ -501,6 +501,7 @@ import QuickLookThumbnailing
             // When an item of type "public.url" or "public.plain-text" is shared,
             // we switch to text-sharing after viewWillAppear, so we need to add the sendButton here as well
             self.navigationItem.rightBarButtonItem = self.sendButton
+            self.sendButton.isEnabled = true
 
             if #unavailable(iOS 26.0) {
                 self.navigationItem.rightBarButtonItem?.tintColor = NCAppBranding.themeTextColor()
@@ -632,6 +633,7 @@ import QuickLookThumbnailing
 
         self.updateOptionsView()
         self.updateToolbarForCurrentItem()
+        self.sendButton.isEnabled = self.shareType != .item || self.canPressRightButton()
     }
 
     public override func viewDidAppear(_ animated: Bool) {
@@ -1302,6 +1304,7 @@ import QuickLookThumbnailing
                 self.updateOptionsView()
 
                 // Update the text input to check if sending is (not-)possible
+                self.sendButton.isEnabled = self.shareType != .item || self.canPressRightButton()
                 self.textDidUpdate(false)
             }
         }
