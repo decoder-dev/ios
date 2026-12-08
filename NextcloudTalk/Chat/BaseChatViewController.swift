@@ -1642,10 +1642,9 @@ import Toast
         self.didEndTextEditing()
     }
 
-    /// Lets the buttons next to the input field cancel and save an edited message, since the glass inputbar
-    /// does not show the editor row of SLKTextInputbar anymore.
+    /// Uses the buttons next to the input field to cancel or save an edit.
     internal func updateInputbarButtonsForEditing() {
-        guard self.hasGlassInputbar else { return }
+        guard self.textInputbar.keepsButtonsWhileEditing else { return }
 
         if self.textInputbar.isEditing {
             // The attachment menu is the primary action of the left button, so no press is reported while it's set
@@ -1657,6 +1656,8 @@ import Toast
             self.leftButton.accessibilityLabel = NSLocalizedString("Cancel", comment: "")
             self.leftButton.accessibilityHint = NSLocalizedString("Double tap to discard the changes", comment: "")
 
+            self.rightButton.menu = nil
+            self.voiceMessageLongPressGesture?.isEnabled = false
             self.setInputbarImage(UIImage(systemName: "checkmark"), for: self.rightButton)
             self.rightButton.accessibilityLabel = NSLocalizedString("Save changes", comment: "")
             self.rightButton.accessibilityHint = NSLocalizedString("Double tap to save the edited message", comment: "")

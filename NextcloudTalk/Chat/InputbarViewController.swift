@@ -224,6 +224,8 @@ import UIKit
     private func setupSolidChatComposer() {
         self.textInputbar.backgroundColor = NCAppBranding.backgroundColor()
         self.setupInputbarMetrics()
+        self.textInputbar.keepsButtonsWhileEditing = true
+        self.textInputbar.editorContentViewHeight = 0
         self.textView.backgroundColor = NCAppBranding.surfaceColor()
         self.textView.layer.borderWidth = 0
         self.textView.layer.cornerCurve = .continuous
