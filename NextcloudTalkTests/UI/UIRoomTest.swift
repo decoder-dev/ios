@@ -296,6 +296,13 @@ final class UIRoomTest: UITestCase {
 
         let shareConfirmation = app.otherElements["ShareConfirmationView"]
         XCTAssert(shareConfirmation.waitForExistence(timeout: TestConstants.timeoutShort))
+        let attachmentName = shareConfirmation.staticTexts["ShareAttachmentName"]
+        XCTAssert(attachmentName.waitForExistence(timeout: TestConstants.timeoutShort))
+        XCTAssertFalse(attachmentName.label.isEmpty)
+        let sharePreview = XCTAttachment(screenshot: app.screenshot())
+        sharePreview.name = "Attachment confirmation"
+        sharePreview.lifetime = .keepAlways
+        add(sharePreview)
 
         // Without captions the send button is in the navigation bar
         let sendButton = supportsCaptions ? shareConfirmation.otherElements["SLKTextInputbar"].buttons["Send message"] : app.navigationBars.buttons["Send"]

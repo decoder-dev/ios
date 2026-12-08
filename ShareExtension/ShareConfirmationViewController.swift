@@ -9,9 +9,7 @@ import QuickLook
 import SwiftyAttributes
 import TOCropViewController
 import AVFoundation
-import MBProgressHUD
-
-private let kShareConfirmationOptionsViewHeight: CGFloat = 44
+import QuickLookThumbnailing
 
 @objc public protocol ShareConfirmationViewControllerDelegate {
     @objc func shareConfirmationViewControllerDidFail(_ viewController: ShareConfirmationViewController)
@@ -62,7 +60,8 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
     private var compressedImagesDirectory: URL?
 
     private var imagePicker: UIImagePickerController?
-    private var hud: MBProgressHUD?
+    private var activeFileUpload: UUID?
+    private var fileUploadProgress: [Double] = []
     private var objectShareMessage: NCChatMessage?
 
     private enum ShareConfirmationType {
@@ -99,7 +98,7 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
     private lazy var toLabelView: UIView = {
         let view = UIView()
         view.translatesAutoresizingMaskIntoConstraints = false
-        view.backgroundColor = .secondarySystemBackground
+        view.backgroundColor = NCAppBranding.backgroundColor()
         view.addSubview(self.toLabel)
 
         NSLayoutConstraint.activate([
@@ -112,54 +111,33 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
         return view
     }()
 
-    private lazy var itemToolbar: UIToolbar = {
-        let toolbar = UIToolbar(frame: .init(x: 0, y: 0, width: 100, height: 44))
-
-        toolbar.barTintColor = .systemBackground
-        toolbar.isTranslucent = false
-
-        if #unavailable(iOS 26) {
-            toolbar.setItems([removeItemButton, UIBarButtonItem(systemItem: .flexibleSpace), cropItemButton, previewItemButton, addItemButton], animated: false)
-        } else {
-            toolbar.setItems([UIBarButtonItem(systemItem: .flexibleSpace), removeItemButton, UIBarButtonItem(systemItem: .fixedSpace), cropItemButton, previewItemButton, addItemButton], animated: false)
-        }
-
+    private lazy var itemToolbar: UIStackView = {
+        let toolbar = UIStackView(arrangedSubviews: [addItemButton, UIView(), previewItemButton, cropItemButton, removeItemButton])
+        toolbar.spacing = 8
         toolbar.translatesAutoresizingMaskIntoConstraints = false
-
         return toolbar
     }()
 
-    private lazy var removeItemButton: UIBarButtonItem = {
-        let button = UIBarButtonItem(image: .init(systemName: "trash"))
-        button.width = 56
-        button.target = self
-        button.action = #selector(removeItemButtonPressed)
-
+    private lazy var removeItemButton: UIButton = {
+        let button = attachmentAction(symbol: "trash", title: NSLocalizedString("Remove", comment: "Remove an attachment"))
+        button.addTarget(self, action: #selector(removeItemButtonPressed), for: .touchUpInside)
         return button
     }()
 
-    private lazy var cropItemButton: UIBarButtonItem = {
-        let button = UIBarButtonItem(image: .init(systemName: "crop.rotate"))
-        button.width = 56
-        button.target = self
-        button.action = #selector(cropItemButtonPressed)
-
+    private lazy var cropItemButton: UIButton = {
+        let button = attachmentAction(symbol: "crop.rotate", title: NSLocalizedString("Crop attachment", comment: "Crop an attached photo"))
+        button.addTarget(self, action: #selector(cropItemButtonPressed), for: .touchUpInside)
         return button
     }()
 
-    private lazy var previewItemButton: UIBarButtonItem = {
-        let button = UIBarButtonItem(image: .init(systemName: "eye"))
-        button.width = 56
-        button.target = self
-        button.action = #selector(previewItemButtonPressed)
-
+    private lazy var previewItemButton: UIButton = {
+        let button = attachmentAction(symbol: "eye", title: NSLocalizedString("Preview", comment: ""))
+        button.addTarget(self, action: #selector(previewItemButtonPressed), for: .touchUpInside)
         return button
     }()
 
-    private lazy var addItemButton: UIBarButtonItem = {
-        let button = UIBarButtonItem(image: .init(systemName: "plus"))
-        button.width = 56
-
+    private lazy var addItemButton: UIButton = {
+        let button = attachmentAction(symbol: "plus", title: NSLocalizedString("Add attachment", comment: ""), showsTitle: true)
         var items: [UIAction] = []
 
         let cameraAction = UIAction(title: NSLocalizedString("Camera", comment: ""), image: UIImage(systemName: "camera")) { [unowned self] _ in
@@ -189,9 +167,32 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
         items.append(filesAction)
 
         button.menu = UIMenu(children: items)
+        button.showsMenuAsPrimaryAction = true
 
         return button
     }()
+
+    private func attachmentAction(symbol: String, title: String, showsTitle: Bool = false) -> UIButton {
+        var configuration = UIButton.Configuration.filled()
+        configuration.baseBackgroundColor = NCAppBranding.surfaceColor()
+        configuration.baseForegroundColor = NCAppBranding.elementColor()
+        configuration.cornerStyle = .capsule
+        configuration.image = UIImage(systemName: symbol)
+        configuration.imagePadding = 6
+        if showsTitle {
+            configuration.title = title
+            configuration.titleLineBreakMode = .byTruncatingTail
+        } else {
+            configuration.contentInsets = .zero
+        }
+
+        let button = UIButton(configuration: configuration)
+        button.accessibilityLabel = title
+        let minimumWidth = button.widthAnchor.constraint(greaterThanOrEqualToConstant: 44)
+        minimumWidth.priority = .init(999)
+        minimumWidth.isActive = true
+        return button
+    }
 
     /// One of the two choices an option button offers.
     private struct UploadOption {
@@ -291,8 +292,40 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
         return stackView
     }()
 
-    private lazy var optionsViewHeightConstraint: NSLayoutConstraint = {
-        return self.optionsView.heightAnchor.constraint(equalToConstant: kShareConfirmationOptionsViewHeight)
+    private let uploadStatusLabel = UILabel()
+    private let uploadSpinner = UIActivityIndicatorView(style: .medium)
+    private let uploadProgressView = UIProgressView(progressViewStyle: .default)
+
+    private lazy var uploadStatusView: UIStackView = {
+        uploadStatusLabel.font = .preferredFont(forTextStyle: .subheadline)
+        uploadStatusLabel.adjustsFontForContentSizeCategory = true
+        uploadStatusLabel.numberOfLines = 0
+        uploadStatusLabel.accessibilityIdentifier = "AttachmentUploadStatus"
+        uploadSpinner.color = NCAppBranding.elementColor()
+        uploadSpinner.hidesWhenStopped = true
+        uploadProgressView.progressTintColor = NCAppBranding.elementColor()
+
+        let statusRow = UIStackView(arrangedSubviews: [uploadSpinner, uploadStatusLabel])
+        statusRow.alignment = .center
+        statusRow.spacing = 10
+
+        let panel = UIStackView(arrangedSubviews: [statusRow, uploadProgressView])
+        panel.axis = .vertical
+        panel.spacing = 8
+        panel.isLayoutMarginsRelativeArrangement = true
+        panel.directionalLayoutMargins = .init(top: 10, leading: 12, bottom: 10, trailing: 12)
+        panel.backgroundColor = NCAppBranding.surfaceColor()
+        panel.layer.cornerRadius = 14
+        panel.isHidden = true
+        return panel
+    }()
+
+    private lazy var bottomControls: UIStackView = {
+        let stack = UIStackView(arrangedSubviews: [uploadStatusView, optionsView])
+        stack.axis = .vertical
+        stack.spacing = 6
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        return stack
     }()
 
     /// A button that shows the option it currently has selected and offers the alternatives in a menu.
@@ -324,7 +357,7 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
         // itself if it let its menu handle the selection
         configuration.indicator = .popup
         configuration.cornerStyle = .capsule
-        configuration.buttonSize = .small
+        configuration.buttonSize = .medium
         configuration.titleLineBreakMode = .byTruncatingTail
         // The default symbol scale is chunky next to a footnote sized title
         configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(scale: .small)
@@ -355,7 +388,7 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
         collectionView.dataSource = self
         collectionView.isPagingEnabled = true
         collectionView.showsVerticalScrollIndicator = false
-        collectionView.backgroundColor = .systemBackground
+        collectionView.backgroundColor = NCAppBranding.backgroundColor()
         return collectionView
     }()
 
@@ -364,8 +397,9 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
         textView.font = .preferredFont(forTextStyle: .body)
         textView.translatesAutoresizingMaskIntoConstraints = false
         textView.isHidden = true
-        textView.backgroundColor = .secondarySystemBackground
-        textView.layer.cornerRadius = 8
+        textView.backgroundColor = NCAppBranding.surfaceColor()
+        textView.layer.cornerRadius = 16
+        textView.textContainerInset = .init(top: 12, left: 12, bottom: 12, right: 12)
         return textView
     }()
 
@@ -381,6 +415,8 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
         return pageControl
     }()
 
+    private lazy var pageControlHeight = self.pageControl.heightAnchor.constraint(equalToConstant: 0)
+
     // MARK: - Init.
 
     public init?(room: NCRoom, thread: NCThread?, account: TalkAccount, serverCapabilities: ServerCapabilities) {
@@ -393,7 +429,8 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
         self.shareContentView.addSubview(self.pageControl)
         self.shareContentView.addSubview(self.shareTextView)
         self.shareContentView.addSubview(self.itemToolbar)
-        self.shareContentView.addSubview(self.optionsView)
+        self.shareContentView.addSubview(self.bottomControls)
+        self.shareContentView.backgroundColor = NCAppBranding.backgroundColor()
 
         NSLayoutConstraint.activate([
             self.shareTextView.leftAnchor.constraint(equalTo: self.shareContentView.safeAreaLayoutGuide.leftAnchor, constant: 20),
@@ -402,8 +439,8 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
         ])
 
         NSLayoutConstraint.activate([
-            self.itemToolbar.leftAnchor.constraint(equalTo: self.shareContentView.safeAreaLayoutGuide.leftAnchor),
-            self.itemToolbar.rightAnchor.constraint(equalTo: self.shareContentView.safeAreaLayoutGuide.rightAnchor),
+            self.itemToolbar.leadingAnchor.constraint(equalTo: self.shareContentView.safeAreaLayoutGuide.leadingAnchor, constant: 16),
+            self.itemToolbar.trailingAnchor.constraint(equalTo: self.shareContentView.safeAreaLayoutGuide.trailingAnchor, constant: -16),
             self.itemToolbar.heightAnchor.constraint(equalToConstant: 44)
         ])
 
@@ -437,13 +474,12 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
 
             self.pageControl.leftAnchor.constraint(equalTo: self.shareContentView.safeAreaLayoutGuide.leftAnchor),
             self.pageControl.rightAnchor.constraint(equalTo: self.shareContentView.safeAreaLayoutGuide.rightAnchor),
-            self.pageControl.heightAnchor.constraint(equalToConstant: 26),
-            self.pageControl.bottomAnchor.constraint(equalTo: self.optionsView.topAnchor),
+            self.pageControlHeight,
+            self.pageControl.bottomAnchor.constraint(equalTo: self.bottomControls.topAnchor),
 
-            self.optionsView.leftAnchor.constraint(equalTo: self.shareContentView.safeAreaLayoutGuide.leftAnchor, constant: 20),
-            self.optionsView.rightAnchor.constraint(equalTo: self.shareContentView.safeAreaLayoutGuide.rightAnchor, constant: -20),
-            self.optionsView.bottomAnchor.constraint(equalTo: self.textInputbar.topAnchor),
-            self.optionsViewHeightConstraint
+            self.bottomControls.leadingAnchor.constraint(equalTo: self.shareContentView.safeAreaLayoutGuide.leadingAnchor, constant: 16),
+            self.bottomControls.trailingAnchor.constraint(equalTo: self.shareContentView.safeAreaLayoutGuide.trailingAnchor, constant: -16),
+            self.bottomControls.bottomAnchor.constraint(equalTo: self.textInputbar.topAnchor)
         ])
     }
 
@@ -505,9 +541,8 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
 
         // Set up before the token guard below, which can return early: without the cell registered,
         // the first reload of the collection view raises
-        let bundle = Bundle(for: ShareConfirmationCollectionViewCell.self)
-        self.shareCollectionView.register(UINib(nibName: kShareConfirmationTableCellNibName, bundle: bundle), forCellWithReuseIdentifier: kShareConfirmationCellIdentifier)
-        self.shareCollectionView.delegate = self
+        self.shareCollectionView.register(ShareConfirmationCollectionViewCell.self, forCellWithReuseIdentifier: ShareConfirmationCollectionViewCell.reuseIdentifier)
+        self.view.backgroundColor = NCAppBranding.backgroundColor()
 
         // Configure communication lib
         guard let userToken = NCKeyChainController.sharedInstance().token(forAccountId: self.account.accountId) else { return }
@@ -543,7 +578,7 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
         let hasCompressibleImage = self.shareItemController.shareItems.contains { ChatImageCompressor.supportsCompression(fileName: $0.fileName) }
 
         // Update permissions are only supported by the conversation subfolders of the server
-        return (hasCompressibleImage, self.room.supportsConversationSubfolders)
+        return (hasCompressibleImage, !self.shareItemController.shareItems.isEmpty && self.room.supportsConversationSubfolders)
     }
 
     /// Shows the options that apply to what is being shared right now, and hides the row when none do.
@@ -558,7 +593,6 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
         let showOptions = options.imageQuality || options.sharePermission
 
         self.optionsView.isHidden = !showOptions
-        self.optionsViewHeightConstraint.constant = showOptions ? kShareConfirmationOptionsViewHeight : 0
     }
 
     /// Whether a caption can be added to what is being shared. When it can, the send button is part
@@ -597,12 +631,13 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
         }
 
         self.updateOptionsView()
+        self.updateToolbarForCurrentItem()
     }
 
     public override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
 
-        if self.shareType == .text {
+        if self.shareType != .item {
             // When we are sharing a text, we want to start editing right away
             self.shareTextView.becomeFirstResponder()
         }
@@ -639,9 +674,11 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
         // We don't want a titleView in this case
     }
 
+    override var usesSolidChatComposer: Bool { true }
+
     public override func canPressRightButton() -> Bool {
         // We want to allow sending pictures even when no text is entered
-        return !self.shareItemController.shareItems.isEmpty
+        return self.activeFileUpload == nil && !self.shareItemController.shareItems.isEmpty
     }
 
     // MARK: - Button Actions
@@ -667,6 +704,7 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
     }
 
     func cancelButtonPressed() {
+        guard self.activeFileUpload == nil else { return }
         self.delegate?.shareConfirmationViewControllerDidCancel(self)
     }
 
@@ -683,6 +721,7 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
     }
 
     func sendCurrent(silently: Bool) {
+        guard self.activeFileUpload == nil else { return }
         self.shareSilently = silently
 
         if self.shareType == .text {
@@ -691,6 +730,7 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
             self.sendObjectShare()
         } else {
             self.uploadAndShareFiles()
+            return
         }
 
         self.startAnimatingSharingIndicator()
@@ -788,41 +828,27 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
         }
     }
 
-    func updateHudProgress() {
-        guard let hud = self.hud else { return }
-
-        DispatchQueue.main.async {
-            var progress: CGFloat = 0.0
-            var items = 0
-
-            for shareItem in self.shareItemController.shareItems {
-                progress += shareItem.uploadProgress
-                items += 1
-            }
-
-            hud.progress = Float(progress / CGFloat(items))
-        }
-    }
-
     func uploadAndShareFiles() {
-        // TODO: This has no effect on ShareExtension
+        let shareItems = self.shareItemController.shareItems
+        guard !shareItems.isEmpty, self.activeFileUpload == nil else { return }
+
+        let uploadID = UUID()
+        self.activeFileUpload = uploadID
+        self.fileUploadProgress = Array(repeating: 0, count: shareItems.count)
         let bgTask = BGTaskHelper.startBackgroundTask(withName: "uploadAndShareFiles")
 
-        // Hide keyboard before upload to correctly display the HUD
         self.textView.resignFirstResponder()
+        self.setFileUploadControlsEnabled(false)
+        self.uploadStatusView.isHidden = false
+        self.uploadProgressView.progress = 0
+        self.uploadProgressView.isHidden = true
+        self.uploadStatusLabel.text = NSLocalizedString("Preparing upload", comment: "Preparing an attachment for upload")
+        self.uploadSpinner.startAnimating()
 
         NCIntentController.sharedInstance().donateSendMessageIntent(for: self.room)
 
-        let uploadingText = String.localizedStringWithFormat(NSLocalizedString("Uploading %ld elements", comment: ""), self.shareItemController.shareItems.count)
-
-        self.hud = MBProgressHUD.showAdded(to: self.view, animated: true)
-        // Compressing the images happens before there is any progress to report
-        self.hud?.mode = .indeterminate
-        // In the background, the upload itself happens after the sheet closed
-        self.hud?.label.text = self.room.supportsConversationSubfolders ? NSLocalizedString("Preparing upload", comment: "Files are prepared for being uploaded in the background") : uploadingText
-
         // Add caption to last shareItem
-        if let shareItem = self.shareItemController.shareItems.last {
+        if let shareItem = shareItems.last {
             if NCDatabaseManager.sharedInstance().serverHasTalkCapability(.mediaCaption, forAccountId: self.account.accountId) {
                 let messageParameters = self.mentionsDict.asJSONString() ?? ""
                 let message = NCChatMessage()
@@ -834,8 +860,6 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
                 shareItem.captionMessageParameters = messageParameters
             }
         }
-
-        let shareItems = self.shareItemController.shareItems
 
         Task {
             defer { bgTask.stopBackgroundTask() }
@@ -853,15 +877,24 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
                 }
             }
 
-            self.hud?.label.text = uploadingText
-            self.hud?.mode = .annularDeterminate
+            self.uploadSpinner.stopAnimating()
+            self.uploadProgressView.isHidden = false
+            self.uploadStatusLabel.text = shareItems.count == 1
+                ? NSLocalizedString("Uploading file", comment: "")
+                : String.localizedStringWithFormat(NSLocalizedString("Uploading %ld elements", comment: ""), shareItems.count)
 
             let results: [Result<Void, Error>]
 
             do {
                 results = try await ChatFileUploader.upload(uploads) { index, fractionCompleted in
-                    shareItems[index].uploadProgress = fractionCompleted
-                    self.updateHudProgress()
+                    DispatchQueue.main.async {
+                        guard self.activeFileUpload == uploadID, self.fileUploadProgress.indices.contains(index),
+                              fractionCompleted.isFinite else { return }
+
+                        self.fileUploadProgress[index] = max(self.fileUploadProgress[index], min(1, fractionCompleted))
+                        let progress = self.fileUploadProgress.reduce(0, +) / Double(self.fileUploadProgress.count)
+                        self.uploadProgressView.setProgress(Float(progress), animated: true)
+                    }
                 }
             } catch {
                 // Without a draft folder nothing was uploaded at all
@@ -959,8 +992,10 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
     }
 
     private func finishUploads(withErrors errors: [String], succeededItems: [ShareItem]) {
-        self.stopAnimatingSharingIndicator()
-        self.hud?.hide(animated: true)
+        self.activeFileUpload = nil
+        self.fileUploadProgress.removeAll()
+        self.uploadStatusView.isHidden = true
+        self.uploadSpinner.stopAnimating()
 
         if let directory = self.compressedImagesDirectory {
             ChatImageCompressor.removeTemporaryDirectory(directory)
@@ -975,6 +1010,7 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
 
         // We remove the successfully uploaded items, so only the failed ones are kept
         self.shareItemController.remove(succeededItems)
+        self.setFileUploadControlsEnabled(true)
 
         let alert = UIAlertController(title: NSLocalizedString("Upload failed", comment: ""),
                                       message: errors.joined(separator: "\n"),
@@ -1004,6 +1040,19 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
 
     // MARK: - User Interface
 
+    private func setFileUploadControlsEnabled(_ enabled: Bool) {
+        self.shareCollectionView.isUserInteractionEnabled = enabled
+        self.textView.isEditable = enabled
+        self.imageQualityButton.isEnabled = enabled
+        self.sharePermissionButton.isEnabled = enabled
+        self.navigationItem.leftBarButtonItem?.isEnabled = enabled
+        self.navigationItem.hidesBackButton = !enabled
+        self.isModalInPresentation = !enabled
+        self.sendButton.isEnabled = enabled
+        self.rightButton.isEnabled = enabled && self.canPressRightButton()
+        self.updateToolbarForCurrentItem()
+    }
+
     func startAnimatingSharingIndicator() {
         DispatchQueue.main.async {
             self.sharingIndicatorView.startAnimating()
@@ -1020,19 +1069,17 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
     }
 
     func updateToolbarForCurrentItem() {
-        if let item = self.getCurrentShareItem() {
-            UIView.transition(with: self.itemToolbar, duration: 0.3, options: .transitionCrossDissolve) {
-                self.cropItemButton.isEnabled = item.isImage
-                self.previewItemButton.isEnabled = QLPreviewController.canPreview(item.fileURL as QLPreviewItem)
-                self.addItemButton.isEnabled = self.shareItemController.shareItems.count < 20
-            }
-        } else {
-            self.cropItemButton.isEnabled = false
-            self.previewItemButton.isEnabled = false
-        }
+        let item = self.getCurrentShareItem()
+        let fileURL = item?.fileURL
+        let canEditAttachments = self.activeFileUpload == nil
+        self.cropItemButton.isHidden = !(fileURL.map { NCUtils.isImage(fileExtension: $0.pathExtension) } ?? false)
+        self.previewItemButton.isHidden = !(fileURL.map { QLPreviewController.canPreview($0 as QLPreviewItem) } ?? false)
+        self.removeItemButton.isHidden = self.shareItemController.shareItems.count < 2
 
-        self.removeItemButton.isEnabled = self.shareItemController.shareItems.count > 1
-        self.removeItemButton.tintColor = self.shareItemController.shareItems.count > 1 ? nil : .clear
+        self.previewItemButton.isEnabled = canEditAttachments
+        self.cropItemButton.isEnabled = canEditAttachments
+        self.removeItemButton.isEnabled = canEditAttachments
+        self.addItemButton.isEnabled = canEditAttachments && self.shareItemController.shareItems.count < 20
     }
 
     // MARK: - UIImagePickerController Delegate
@@ -1084,7 +1131,8 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
     // MARK: - ScrollView/CollectionView
 
     public override func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
-        guard let cell = collectionView.dequeueReusableCell(withReuseIdentifier: kShareConfirmationCellIdentifier, for: indexPath) as? ShareConfirmationCollectionViewCell
+        guard let cell = collectionView.dequeueReusableCell(withReuseIdentifier: ShareConfirmationCollectionViewCell.reuseIdentifier,
+                                                           for: indexPath) as? ShareConfirmationCollectionViewCell
         else { return UICollectionViewCell() }
 
         // removeAllItems() after a send does not reload, so prefetching during the dismissal can still ask for old rows
@@ -1093,32 +1141,24 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
 
         let item = shareItems[indexPath.row]
 
-        // Setting placeholder here in case we can't generate any other preview
-        cell.setPlaceHolderImage(item.placeholderImage)
-        cell.setPlaceHolderText(item.fileName)
-
-        if let fileURL = item.fileURL, NCUtils.isImage(fileExtension: fileURL.pathExtension),
-           let image = self.shareItemController.getImageFrom(item) {
-            // We're able to get an image directly from the fileURL -> use it
-            cell.setPreviewImage(image)
-        } else {
-            self.generatePreview(for: cell, with: collectionView, with: item)
-        }
+        cell.configure(with: item)
+        self.generatePreview(for: cell, with: collectionView, with: item)
 
         return cell
     }
 
     func generatePreview(for cell: ShareConfirmationCollectionViewCell, with collectionView: UICollectionView, with item: ShareItem) {
-        let size = CGSize(width: collectionView.bounds.width, height: collectionView.bounds.height)
+        guard let fileURL = item.fileURL, QLPreviewController.canPreview(fileURL as QLPreviewItem) else { return }
+        let size = CGSize(width: min(520, collectionView.bounds.width), height: min(380, collectionView.bounds.height))
+        guard size.width > 0, size.height > 0 else { return }
         let scale = self.traitCollection.displayScale
 
-        // updateHandler might be called multiple times, starting from low quality representation to high-quality
-        let request = QLThumbnailGenerator.Request(fileAt: item.fileURL, size: size, scale: scale, representationTypes: [.lowQualityThumbnail, .thumbnail])
-        QLThumbnailGenerator.shared.generateRepresentations(for: request) { thumbnail, _, error in
-            guard error == nil, let thumbnail else { return }
-
+        let request = QLThumbnailGenerator.Request(fileAt: fileURL, size: size, scale: scale, representationTypes: [.lowQualityThumbnail, .thumbnail])
+        cell.previewRequest = request
+        QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { [weak cell] thumbnail, _ in
+            guard let thumbnail else { return }
             DispatchQueue.main.async {
-                cell.setPreviewImage(thumbnail.uiImage)
+                cell?.setPreviewImage(thumbnail.uiImage, for: request)
             }
         }
     }
@@ -1168,26 +1208,30 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
     }
 
     func getCurrentShareItem() -> ShareItem? {
-        let currentIndex = Int(self.shareCollectionView.contentOffset.x / self.shareCollectionView.frame.size.width)
+        guard let currentPage else { return nil }
+        return self.shareItemController.shareItems[currentPage]
+    }
 
-        if currentIndex >= self.shareItemController.shareItems.count {
-            return nil
-        }
-
-        return self.shareItemController.shareItems[currentIndex]
+    private var currentPage: Int? {
+        let count = self.shareItemController.shareItems.count
+        guard count > 0 else { return nil }
+        let width = self.shareCollectionView.bounds.width
+        guard width > 0 else { return 0 }
+        let offset = self.shareCollectionView.contentOffset.x / width
+        return min(max(0, Int(offset.rounded())), count - 1)
     }
 
     // MARK: - PageControl
 
     func pageControlValueChanged() {
+        guard self.shareItemController.shareItems.indices.contains(self.pageControl.currentPage) else { return }
         let indexPath = IndexPath(row: self.pageControl.currentPage, section: 0)
         self.shareCollectionView.scrollToItem(at: indexPath, at: [], animated: true)
     }
 
     func updatePageControlPage() {
-        // see: https://stackoverflow.com/a/46181277/2512312
         DispatchQueue.main.async {
-            self.pageControl.currentPage = Int(self.shareCollectionView.contentOffset.x / self.shareCollectionView.frame.width)
+            self.pageControl.currentPage = self.currentPage ?? 0
             self.updateToolbarForCurrentItem()
         }
     }
@@ -1251,9 +1295,11 @@ private let kShareConfirmationOptionsViewHeight: CGFloat = 44
 
                 // Make sure all changes are fully populated before we update our UI elements
                 self.shareCollectionView.layoutIfNeeded()
-                self.updateToolbarForCurrentItem()
+                let itemCount = shareItemController.shareItems.count
+                self.pageControl.numberOfPages = itemCount
+                self.pageControlHeight.constant = itemCount > 1 ? 26 : 0
+                self.updatePageControlPage()
                 self.updateOptionsView()
-                self.pageControl.numberOfPages = shareItemController.shareItems.count
 
                 // Update the text input to check if sending is (not-)possible
                 self.textDidUpdate(false)
