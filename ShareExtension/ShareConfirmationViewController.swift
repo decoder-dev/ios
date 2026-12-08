@@ -838,6 +838,12 @@ import QuickLookThumbnailing
         self.activeFileUpload = uploadID
         self.fileUploadProgress = Array(repeating: 0, count: shareItems.count)
         let bgTask = BGTaskHelper.startBackgroundTask(withName: "uploadAndShareFiles")
+        let container = (self.navigationController as UIViewController?) ?? self
+        let wasModalInPresentation = container.isModalInPresentation
+        let backGesture = self.navigationController?.interactivePopGestureRecognizer
+        let backGestureWasEnabled = backGesture?.isEnabled
+        container.isModalInPresentation = true
+        backGesture?.isEnabled = false
 
         self.textView.resignFirstResponder()
         self.setFileUploadControlsEnabled(false)
@@ -864,7 +870,13 @@ import QuickLookThumbnailing
         }
 
         Task {
-            defer { bgTask.stopBackgroundTask() }
+            defer {
+                container.isModalInPresentation = wasModalInPresentation
+                if let backGestureWasEnabled {
+                    backGesture?.isEnabled = backGestureWasEnabled
+                }
+                bgTask.stopBackgroundTask()
+            }
 
             let uploads = await self.uploads(for: shareItems, quality: self.imageQuality)
 
@@ -1049,7 +1061,6 @@ import QuickLookThumbnailing
         self.sharePermissionButton.isEnabled = enabled
         self.navigationItem.leftBarButtonItem?.isEnabled = enabled
         self.navigationItem.hidesBackButton = !enabled
-        self.isModalInPresentation = !enabled
         self.sendButton.isEnabled = enabled
         self.rightButton.isEnabled = enabled && self.canPressRightButton()
         self.updateToolbarForCurrentItem()
