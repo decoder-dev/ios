@@ -85,13 +85,18 @@ class UserProfileTableViewController: UITableViewController, DetailedOptionsSele
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        // Workaround to fix label width
-        guard let headerView = self.tableView.tableHeaderView as? AvatarEditView else {return}
-        guard var labelFrame = headerView.nameLabel?.frame else {return}
-        let padding: CGFloat = 16
-        labelFrame.origin.x = padding
-        labelFrame.size.width = self.tableView.bounds.size.width - padding * 2
-        headerView.nameLabel?.frame = labelFrame
+        guard !isEditable, let header = tableView.tableHeaderView, tableView.bounds.width > 40 else { return }
+        let width = tableView.bounds.width
+        let size = header.systemLayoutSizeFitting(
+            CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
+            withHorizontalFittingPriority: .required,
+            verticalFittingPriority: .fittingSizeLevel
+        )
+        let frame = CGRect(x: 0, y: 0, width: width, height: ceil(size.height))
+        if header.frame.size != frame.size {
+            header.frame = frame
+            tableView.tableHeaderView = header
+        }
     }
 
     init(withAccount account: TalkAccount) {
@@ -217,7 +222,7 @@ class UserProfileTableViewController: UITableViewController, DetailedOptionsSele
         let section = sections[indexPath.section]
         if section == ProfileSection.kProfileSectionRemoveAccount.rawValue {
             self.showLogoutConfirmationDialog()
-        } else if section == ProfileSection.kProfileSectionPhoneNumber.rawValue {
+        } else if section == ProfileSection.kProfileSectionPhoneNumber.rawValue, editableFields.contains(UserProfileField.phone) {
             self.presentSetPhoneNumberDialog()
         }
         self.tableView.deselectRow(at: indexPath, animated: true)
@@ -278,6 +283,9 @@ extension UserProfileTableViewController {
     func textInputCellWith(text: String?, tag: Int, interactionEnabled: Bool, keyBoardType: UIKeyboardType = .default, autocapitalizationType: UITextAutocapitalizationType = .sentences, placeHolder: String = "") -> TextFieldTableViewCell {
         let textInputCell: TextFieldTableViewCell = tableView.dequeueOrCreateCell(withIdentifier: TextFieldTableViewCell.identifier)
 
+        textInputCell.backgroundColor = NCAppBranding.surfaceColor()
+        textInputCell.textField.textColor = interactionEnabled || tag == kPhoneTextFieldTag ? .label : .secondaryLabel
+        textInputCell.textField.tintColor = NCAppBranding.elementColor()
         textInputCell.textField.delegate = self
         textInputCell.textField.text = text
         textInputCell.textField.tag = tag
@@ -290,7 +298,8 @@ extension UserProfileTableViewController {
     }
 
     func summaryCellForRow(row: Int) -> UITableViewCell {
-        let summaryCell = tableView.dequeueReusableCell(withIdentifier: "SummaryCellIdentifier") ?? UITableViewCell(style: .default, reuseIdentifier: "SummaryCellIdentifier")
+        let summaryCell: SettingsTableViewCell = tableView.dequeueOrCreateCell(withIdentifier: "SummaryCellIdentifier", style: .subtitle)
+        summaryCell.selectionStyle = .none
         let summaryRow = self.rowsInSummarySection()[row]
         switch summaryRow {
         case SummaryRow.kSummaryRowEmail.rawValue:
@@ -320,7 +329,7 @@ extension UserProfileTableViewController {
     }
 
     func actionCellWith(identifier: String, text: String, textColor: UIColor, image: UIImage?, tintColor: UIColor) -> UITableViewCell {
-        let actionCell = tableView.dequeueReusableCell(withIdentifier: identifier) ?? UITableViewCell(style: .default, reuseIdentifier: identifier)
+        let actionCell: SettingsTableViewCell = tableView.dequeueOrCreateCell(withIdentifier: identifier, style: .default)
 
         actionCell.textLabel?.text = text
         actionCell.textLabel?.textColor = textColor

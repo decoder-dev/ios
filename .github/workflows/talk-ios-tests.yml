@@ -1,4 +1,4 @@
-# Temporary workflow for simulator QA of 0c52d7692
+# Temporary workflow for simulator QA of b609ff578
 name: Run DecoderSecure iOS QA
 'on':
   workflow_dispatch:
@@ -215,6 +215,8 @@ jobs:
             -only-testing:NextcloudTalkUITests/UIRoomTest/testConversationPreviewPreservesUnreadMessages
             -only-testing:NextcloudTalkUITests/UIRoomTest/testShareImage
             -only-testing:NextcloudTalkUITests/UIDecoderSecureTest/testQuickReactionSettingsKeepSelectionWhenDisabled
+            -only-testing:NextcloudTalkUITests/UIDecoderSecureTest/testProfileAndAppUpdates
+            -only-testing:NextcloudTalkTests/UnitDecoderSecureVersionTest
             -only-testing:NextcloudTalkTests/UnitShareConfirmationOptionsTest
             -only-testing:NextcloudTalkTests/UnitShareItemControllerTest
             -only-testing:NextcloudTalkTests/UnitBaseChatTableViewCellTest

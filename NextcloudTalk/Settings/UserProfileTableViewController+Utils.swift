@@ -22,8 +22,11 @@ extension UserProfileTableViewController {
     }
 
     func refreshUserProfile() {
-        NCSettingsController.sharedInstance().getUserProfile(forAccountId: account.accountId) { _ in
-            self.account = NCDatabaseManager.sharedInstance().activeAccount()
+        let accountId = account.accountId
+        NCSettingsController.sharedInstance().getUserProfile(forAccountId: accountId) { [weak self] error in
+            guard let self, error == nil,
+                  let account = NCDatabaseManager.sharedInstance().talkAccount(forAccountId: accountId) else { return }
+            self.account = account
             self.refreshProfileTableView()
         }
     }
@@ -31,7 +34,8 @@ extension UserProfileTableViewController {
     // MARK: - Notifications
 
     @objc func userProfileImageUpdated(notification: NSNotification) {
-        self.account = NCDatabaseManager.sharedInstance().activeAccount()
+        guard let account = NCDatabaseManager.sharedInstance().talkAccount(forAccountId: account.accountId) else { return }
+        self.account = account
         self.refreshProfileTableView()
     }
 

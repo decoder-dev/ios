@@ -4,6 +4,27 @@
 //
 
 import Foundation
+import UIKit
+
+enum AppAppearance: String, CaseIterable {
+    case system, light, dark
+
+    var title: String {
+        switch self {
+        case .system: return NSLocalizedString("Match system appearance", comment: "")
+        case .light: return NSLocalizedString("Light appearance", comment: "")
+        case .dark: return NSLocalizedString("Dark appearance", comment: "")
+        }
+    }
+
+    var interfaceStyle: UIUserInterfaceStyle {
+        switch self {
+        case .system: return .unspecified
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
+}
 
 public class NCUserDefaults: NSObject {
 
@@ -14,6 +35,15 @@ public class NCUserDefaults: NSObject {
     private static let speakerViewStripeHiddenKey = "ncSpeakerViewStripeHidden"
     private static let quickReactionKey = "ncQuickReaction"
     private static let quickReactionEnabledKey = "ncQuickReactionEnabled"
+    private static let appAppearanceKey = "ncAppAppearance"
+
+    static var appAppearance: AppAppearance {
+        get {
+            let value = UserDefaults.standard.string(forKey: appAppearanceKey)
+            return value.flatMap(AppAppearance.init(rawValue:)) ?? .dark
+        }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: appAppearanceKey) }
+    }
 
     static let defaultQuickReaction = "👍"
 

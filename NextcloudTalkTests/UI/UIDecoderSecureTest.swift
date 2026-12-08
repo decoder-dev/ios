@@ -82,6 +82,26 @@ final class UIDecoderSecureTest: UITestCase {
         waitForReady(object: settings.buttons["Cancel"]).tap()
     }
 
+    func testProfileAndAppUpdates() {
+        let app = launchAndLogin()
+        waitForReady(object: app.buttons["User profile and settings"]).tap()
+        waitForReady(object: app.buttons["Settings"]).tap()
+
+        let profile = app.cells["UserProfileCellIdentifier"]
+        waitForReady(object: profile).tap()
+        let profileBar = app.navigationBars["Profile"]
+        waitForReady(object: profileBar.buttons["Settings"])
+        attachScreenshot("Profile", in: app)
+        profileBar.buttons["Settings"].tap()
+
+        let updates = app.staticTexts["App updates"]
+        app.scrollTo(updates)
+        waitForReady(object: updates).tap()
+        XCTAssert(app.staticTexts["InstalledAppVersion"].waitForExistence(timeout: TestConstants.timeoutShort))
+        XCTAssert(app.buttons["Check for updates"].waitForExistence(timeout: TestConstants.timeoutShort))
+        attachScreenshot("App updates", in: app)
+    }
+
     func testDiagnosticsInDarkMode() {
         let app = launchAndLogin()
 

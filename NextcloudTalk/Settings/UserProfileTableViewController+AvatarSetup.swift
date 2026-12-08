@@ -3,15 +3,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 
-import Foundation
+import UIKit
 
 extension UserProfileTableViewController {
 
     func avatarHeaderView() -> UIView? {
+        if !isEditable {
+            return profileSummaryHeader()
+        }
+
         let headerView = AvatarEditView()
         headerView.delegate = self
 
         headerView.avatarImageView?.image = NCAPIController.sharedInstance().userProfileImage(forAccount: account, withStyle: self.traitCollection.userInterfaceStyle)
+        headerView.tintColor = NCAppBranding.elementColor()
 
         headerView.nameLabel?.text = account.userDisplayName
         headerView.nameLabel?.isHidden = self.isEditable
@@ -33,6 +38,54 @@ extension UserProfileTableViewController {
         let size = headerView.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
         headerView.frame = CGRect(origin: .zero, size: size)
         return headerView
+    }
+
+    private func profileSummaryHeader() -> UIView {
+        let avatar = UIImageView(image: NCAPIController.sharedInstance().userProfileImage(forAccount: account, withStyle: traitCollection.userInterfaceStyle))
+        avatar.contentMode = .scaleAspectFill
+        avatar.backgroundColor = NCAppBranding.elementColorBackground()
+        avatar.layer.cornerRadius = 36
+        avatar.clipsToBounds = true
+        avatar.widthAnchor.constraint(equalToConstant: 72).isActive = true
+        avatar.heightAnchor.constraint(equalTo: avatar.widthAnchor).isActive = true
+
+        let name = UILabel()
+        name.text = account.userDisplayName.isEmpty ? account.userId : account.userDisplayName
+        name.font = .preferredFont(forTextStyle: .title2)
+        name.accessibilityTraits.insert(.header)
+
+        let server = UILabel()
+        server.text = URL(string: account.server)?.host ?? account.server
+        server.font = .preferredFont(forTextStyle: .subheadline)
+        server.textColor = .secondaryLabel
+
+        for label in [name, server] {
+            label.numberOfLines = 0
+            label.textAlignment = .center
+            label.adjustsFontForContentSizeCategory = true
+        }
+
+        let card = UIStackView(arrangedSubviews: [avatar, name, server])
+        card.axis = .vertical
+        card.alignment = .center
+        card.spacing = 4
+        card.setCustomSpacing(12, after: avatar)
+        card.isLayoutMarginsRelativeArrangement = true
+        card.directionalLayoutMargins = .init(top: 18, leading: 16, bottom: 18, trailing: 16)
+        card.backgroundColor = NCAppBranding.surfaceColor()
+        card.layer.cornerRadius = 20
+        card.layer.cornerCurve = .continuous
+        card.translatesAutoresizingMaskIntoConstraints = false
+
+        let header = UIView()
+        header.addSubview(card)
+        NSLayoutConstraint.activate([
+            card.leadingAnchor.constraint(equalTo: header.leadingAnchor, constant: 20),
+            card.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: -20),
+            card.topAnchor.constraint(equalTo: header.topAnchor, constant: 8),
+            card.bottomAnchor.constraint(equalTo: header.bottomAnchor, constant: -12)
+        ])
+        return header
     }
 
     func checkAndPresentCamera() {

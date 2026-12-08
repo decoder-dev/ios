@@ -31,6 +31,8 @@ enum ConfigurationSectionOption: Int {
     case kConfigurationSectionOptionVideo = 0
     case kConfigurationSectionOptionRecents
     case kConfigurationSectionOptionQuickReaction
+    case kConfigurationSectionOptionAppearance
+    case kConfigurationSectionOptionNotifications
 }
 
 enum AdvancedSectionOption: Int {
@@ -44,6 +46,7 @@ enum AdvancedSectionOption: Int {
 enum AboutSection: Int {
     case kAboutSectionPrivacy = 0
     case kAboutSectionSourceCode
+    case kAboutSectionUpdates
 }
 
 class SettingsTableViewController: UITableViewController, UITextFieldDelegate, UserStatusViewDelegate, CallsFromOldAccountViewControllerDelegate, CertificatesTableViewControllerDelegate {
@@ -154,7 +157,9 @@ class SettingsTableViewController: UITableViewController, UITextFieldDelegate, U
         }
 
         // Account settings section
-        sections.append(SettingsSection.kSettingsSectionAccountSettings.rawValue)
+        if !getAccountSettingsSectionOptions().isEmpty {
+            sections.append(SettingsSection.kSettingsSectionAccountSettings.rawValue)
+        }
 
         // Other accounts section
         if !inactiveAccounts.isEmpty {
@@ -195,6 +200,8 @@ class SettingsTableViewController: UITableViewController, UITextFieldDelegate, U
     func getConfigurationSectionOptions() -> [Int] {
         var options = [Int]()
 
+        options.append(ConfigurationSectionOption.kConfigurationSectionOptionAppearance.rawValue)
+        options.append(ConfigurationSectionOption.kConfigurationSectionOptionNotifications.rawValue)
         options.append(ConfigurationSectionOption.kConfigurationSectionOptionQuickReaction.rawValue)
 
         // Video quality
@@ -231,6 +238,7 @@ class SettingsTableViewController: UITableViewController, UITextFieldDelegate, U
 
     func getAboutSectionOptions() -> [Int] {
         var options = [Int]()
+        options.append(AboutSection.kAboutSectionUpdates.rawValue)
 
         // Privacy
         options.append(AboutSection.kAboutSectionPrivacy.rawValue)
@@ -663,10 +671,12 @@ class SettingsTableViewController: UITableViewController, UITextFieldDelegate, U
         let settingsSection = sections[section]
 
         switch settingsSection {
+        case SettingsSection.kSettingsSectionAccountSettings.rawValue:
+            return NSLocalizedString("Privacy", comment: "")
         case SettingsSection.kSettingsSectionOtherAccounts.rawValue:
             return NSLocalizedString("Other Accounts", comment: "")
         case SettingsSection.kSettingsSectionConfiguration.rawValue:
-            return NSLocalizedString("Configuration", comment: "")
+            return NSLocalizedString("App preferences", comment: "")
         case SettingsSection.kSettingsSectionAdvanced.rawValue:
             return NSLocalizedString("Advanced", comment: "")
         case SettingsSection.kSettingsSectionAbout.rawValue:
@@ -682,7 +692,7 @@ class SettingsTableViewController: UITableViewController, UITextFieldDelegate, U
         let settingsSection = sections[section]
 
         if settingsSection == SettingsSection.kSettingsSectionAbout.rawValue {
-            let appName = (Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)!
+            let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "DecoderSecure"
 
             return "\(appName) \(NCAppBranding.getAppVersionString())\n\(copyright)"
         }
@@ -718,10 +728,12 @@ class SettingsTableViewController: UITableViewController, UITextFieldDelegate, U
             let cell: SettingsTableViewCell = tableView.dequeueOrCreateCell(withIdentifier: "UserProfileCellIdentifier", style: .subtitle)
             cell.textLabel?.text = activeAccount.userDisplayName
             cell.textLabel?.font = .preferredFont(for: .title2, weight: .medium)
-            cell.detailTextLabel?.text = activeAccount.server.replacingOccurrences(of: "https://", with: "")
-            cell.detailTextLabel?.lineBreakMode = .byCharWrapping
+            cell.detailTextLabel?.text = URL(string: activeAccount.server)?.host ?? activeAccount.server
+            cell.detailTextLabel?.lineBreakMode = .byTruncatingMiddle
             cell.imageView?.image = self.getProfilePicture(for: activeAccount)?.cropToCircle(withSize: CGSize(width: 60, height: 60))
             cell.accessoryType = .disclosureIndicator
+            cell.accessibilityIdentifier = "UserProfileCellIdentifier"
+            cell.accessibilityHint = NSLocalizedString("Opens your profile", comment: "")
             return cell
 
         case SettingsSection.kSettingsSectionUserStatus.rawValue:
@@ -783,6 +795,12 @@ class SettingsTableViewController: UITableViewController, UITextFieldDelegate, U
         let options = getConfigurationSectionOptions()
         let option = options[indexPath.row]
         switch option {
+        case ConfigurationSectionOption.kConfigurationSectionOptionAppearance.rawValue:
+            showAppearanceOptions(from: indexPath)
+        case ConfigurationSectionOption.kConfigurationSectionOptionNotifications.rawValue:
+            if let settingsURL = URL(string: UIApplication.openNotificationSettingsURLString) {
+                UIApplication.shared.open(settingsURL)
+            }
         case ConfigurationSectionOption.kConfigurationSectionOptionQuickReaction.rawValue:
             let picker = UIHostingController(rootView: QuickReactionSettingsView())
             picker.title = NSLocalizedString("Quick reaction", comment: "")
@@ -792,6 +810,23 @@ class SettingsTableViewController: UITableViewController, UITextFieldDelegate, U
         default:
             break
         }
+    }
+
+    private func showAppearanceOptions(from indexPath: IndexPath) {
+        let picker = UIAlertController(title: NSLocalizedString("Appearance", comment: ""), message: nil, preferredStyle: .actionSheet)
+        for appearance in AppAppearance.allCases {
+            picker.addAction(UIAlertAction(title: appearance.title, style: .default) { [weak self] _ in
+                NCUserDefaults.appAppearance = appearance
+                for scene in UIApplication.shared.connectedScenes {
+                    (scene as? UIWindowScene)?.windows.forEach { $0.overrideUserInterfaceStyle = appearance.interfaceStyle }
+                }
+                self?.tableView.reloadData()
+            })
+        }
+        picker.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
+        picker.popoverPresentationController?.sourceView = tableView
+        picker.popoverPresentationController?.sourceRect = tableView.rectForRow(at: indexPath)
+        present(picker, animated: true)
     }
 
     func didSelectAdvancedSectionCell(for indexPath: IndexPath) {
@@ -817,6 +852,10 @@ class SettingsTableViewController: UITableViewController, UITextFieldDelegate, U
         let options = getAboutSectionOptions()
         let option = options[indexPath.row]
         switch option {
+        case AboutSection.kAboutSectionUpdates.rawValue:
+            let updates = UIHostingController(rootView: AppUpdatesView())
+            updates.title = NSLocalizedString("App updates", comment: "")
+            navigationController?.pushViewController(updates, animated: true)
         case AboutSection.kAboutSectionPrivacy.rawValue:
             if let url = URL(string: privacyURL), ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
                 let safariVC = SFSafariViewController(url: url)
@@ -945,6 +984,20 @@ extension SettingsTableViewController {
         let option = options[indexPath.row]
 
         switch option {
+        case ConfigurationSectionOption.kConfigurationSectionOptionAppearance.rawValue:
+            let cell: SettingsTableViewCell = tableView.dequeueOrCreateCell(withIdentifier: "AppAppearanceCell", style: .subtitle)
+            cell.textLabel?.text = NSLocalizedString("Appearance", comment: "")
+            cell.detailTextLabel?.text = NCUserDefaults.appAppearance.title
+            cell.setSettingsImage(image: UIImage(systemName: "circle.lefthalf.filled"))
+            cell.accessoryType = .disclosureIndicator
+            return cell
+        case ConfigurationSectionOption.kConfigurationSectionOptionNotifications.rawValue:
+            let cell: SettingsTableViewCell = tableView.dequeueOrCreateCell(withIdentifier: "SystemNotificationsCell", style: .subtitle)
+            cell.textLabel?.text = NSLocalizedString("Notifications", comment: "")
+            cell.detailTextLabel?.text = NSLocalizedString("Sounds, badges and lock screen", comment: "")
+            cell.setSettingsImage(image: UIImage(systemName: "bell"))
+            cell.accessoryType = .disclosureIndicator
+            return cell
         case ConfigurationSectionOption.kConfigurationSectionOptionQuickReaction.rawValue:
             let cell: SettingsTableViewCell = tableView.dequeueOrCreateCell(withIdentifier: "QuickReactionSettingCell", style: .value1)
             cell.textLabel?.text = NSLocalizedString("Quick reaction", comment: "")
@@ -1055,6 +1108,13 @@ extension SettingsTableViewController {
         let option = options[indexPath.row]
 
         switch option {
+        case AboutSection.kAboutSectionUpdates.rawValue:
+            let cell: SettingsTableViewCell = tableView.dequeueOrCreateCell(withIdentifier: "AppUpdatesCell", style: .subtitle)
+            cell.textLabel?.text = NSLocalizedString("App updates", comment: "")
+            cell.detailTextLabel?.text = AppUpdatesView.installed?.displayName
+            cell.setSettingsImage(image: UIImage(systemName: "arrow.down.circle"))
+            cell.accessoryType = .disclosureIndicator
+            return cell
         case AboutSection.kAboutSectionPrivacy.rawValue:
             let cell: SettingsTableViewCell = tableView.dequeueOrCreateCell(withIdentifier: aboutCellIdentifier, style: .default)
             cell.textLabel?.text = NSLocalizedString("Privacy", comment: "")
