@@ -26,7 +26,7 @@ permissions:
 
 env:
   WORKSPACE: NextcloudTalk.xcworkspace
-  DESTINATION: platform=iOS Simulator,name=iPhone 17,OS=26.2,arch=arm64
+  DESTINATION: platform=iOS Simulator,name=iPhone 17,OS=26.2,arch=x86_64
   SIMULATOR_MODEL: iPhone 17
   SIMULATOR_VERSION: "26.2"
   SCHEME: NextcloudTalk
@@ -38,7 +38,7 @@ env:
 jobs:
   build:
     name: Build
-    runs-on: macos-15
+    runs-on: macos-15-intel
 
     steps:
       # Workaround for eliminating iOS 17 simulators stalling issue
@@ -116,7 +116,7 @@ jobs:
 
   test:
     name: Test
-    runs-on: macos-15
+    runs-on: macos-15-intel
     needs: [build]
 
     strategy:
