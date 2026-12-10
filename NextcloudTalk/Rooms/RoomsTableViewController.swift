@@ -278,7 +278,8 @@ class RoomsTableViewController: UITableViewController, NCCertificateDelegate, UI
         // The branded logo belongs to onboarding and settings, not the working chat list.
         navigationItem.titleView = nil
         navigationItem.title = NSLocalizedString("Chats", comment: "")
-        navigationItem.largeTitleDisplayMode = .never
+        navigationItem.largeTitleDisplayMode = .always
+        navigationController?.navigationBar.prefersLargeTitles = true
         navigationItem.titleView?.accessibilityLabel = NSLocalizedString("Chats", comment: "")
     }
 

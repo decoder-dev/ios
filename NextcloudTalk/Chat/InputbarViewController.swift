@@ -365,6 +365,7 @@ import UIKit
     // MARK: - Configuration
 
     func setTitleView() {
+        self.navigationItem.largeTitleDisplayMode = .never
         /*
         // This is uses the native iOS 26 navigationItem properties, but currently misses tap action
         if #available(iOS 26.0, *) {
