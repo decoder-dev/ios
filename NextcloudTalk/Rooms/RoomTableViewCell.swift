@@ -14,6 +14,8 @@ import Foundation
     @IBOutlet weak var unreadMessagesView: BadgeView!
     @IBOutlet weak var dateLabel: UILabel!
 
+    private let separatorView = UIView()
+
     public static var identifier = "RoomCellIdentifier"
     public static var nibName = "RoomTableViewCell"
 
@@ -33,13 +35,29 @@ import Foundation
             self.dateLabel.textAlignment = .right
         }
 
-        self.containerView.layer.cornerRadius = 14
-        self.containerView.layer.cornerCurve = .continuous
-        self.containerView.layer.masksToBounds = true
+        self.containerView.backgroundColor = .clear
+        self.containerView.layer.cornerRadius = 0
+        self.containerView.layer.masksToBounds = false
+        self.backgroundColor = NCAppBranding.backgroundColor()
+        self.contentView.backgroundColor = NCAppBranding.backgroundColor()
+
+        // Match the inset separators used by native iOS conversation lists.
+        separatorView.backgroundColor = .separator
+        separatorView.translatesAutoresizingMaskIntoConstraints = false
+        containerView.addSubview(separatorView)
+        NSLayoutConstraint.activate([
+            separatorView.leadingAnchor.constraint(equalTo: avatarView.trailingAnchor, constant: 12),
+            separatorView.trailingAnchor.constraint(equalTo: containerView.trailingAnchor),
+            separatorView.bottomAnchor.constraint(equalTo: containerView.bottomAnchor),
+            separatorView.heightAnchor.constraint(equalToConstant: 1 / UIScreen.main.scale)
+        ])
         self.titleLabel.adjustsFontForContentSizeCategory = true
         self.subtitleLabel.adjustsFontForContentSizeCategory = true
         self.dateLabel.adjustsFontForContentSizeCategory = true
         self.subtitleLabel.lineBreakMode = .byTruncatingTail
+        self.subtitleLabel.numberOfLines = 1
+        self.subtitleLabel.textColor = .secondaryLabel
+        self.titleLabel.textColor = .label
         self.dateLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         self.selectionStyle = .none
     }
@@ -82,7 +100,7 @@ import Foundation
     }
 
     private func updateBackground() {
-        self.containerView?.backgroundColor = self.isSelected || self.isHighlighted ? NCAppBranding.elementColorBackground() : .clear
+        self.containerView?.backgroundColor = self.isSelected || self.isHighlighted ? UIColor.secondarySystemFill : .clear
     }
 
     public func setUnread(messages number: Int, mentioned: Bool, groupMentioned: Bool) {
@@ -103,6 +121,19 @@ import Foundation
         self.unreadMessagesView.accessibilityLabel = NSLocalizedString("Unread messages", comment: "")
         self.unreadMessagesView.accessibilityValue = number > 0 ? number.formatted() : nil
         self.dateLabel.textColor = number > 0 ? NCAppBranding.elementColor() : .secondaryLabel
+        self.subtitleLabel.textColor = number > 0 ? .label : .secondaryLabel
+        self.isAccessibilityElement = true
+        self.accessibilityTraits = .button
+        let visibleText = [titleLabel.attributedText?.string ?? titleLabel.text,
+                           subtitleLabel.attributedText?.string ?? subtitleLabel.text,
+                           dateLabel.attributedText?.string ?? dateLabel.text]
+        self.accessibilityLabel = visibleText.compactMap { value in
+            guard let value, !value.isEmpty else { return nil }
+            return value
+        }.joined(separator: ", ")
+        self.accessibilityValue = number > 0
+            ? String.localizedStringWithFormat(NSLocalizedString("%ld unread messages", comment: "Accessibility value for unread conversation"), number)
+            : nil
 
         if number > 0 {
             self.titleLabel.font = UIFont.preferredFont(for: .headline, weight: .bold)

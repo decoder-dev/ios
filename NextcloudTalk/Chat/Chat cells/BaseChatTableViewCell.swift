@@ -267,9 +267,9 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
     func commonInit() {
         self.backgroundColor = .clear
         self.contentView.backgroundColor = .clear
-        bubbleView.layer.cornerRadius = 18
+        bubbleView.layer.cornerRadius = 20
         bubbleView.layer.cornerCurve = .continuous
-        dateLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+        dateLabel.font = .monospacedDigitSystemFont(ofSize: 13, weight: .medium)
         self.headerPart.isHidden = false
         self.subheaderPart.isHidden = true
         self.quotePart.isHidden = true
@@ -393,7 +393,7 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
         }
 
         let continuesAuthorBlock = self.fileGroup?.continuesAuthorBlock ?? message.isGroupMessage
-        let rowInset: CGFloat = continuesAuthorBlock ? 2 : 4
+        let rowInset: CGFloat = continuesAuthorBlock ? 3 : 5
         self.bubbleTopSpacing.constant = rowInset
         self.bubbleBottomSpacing.constant = rowInset
 

@@ -173,14 +173,16 @@ BOOL const useServerThemimg = NO;
 
 + (UIColor *)chatBubbleColorForOwnMessage:(BOOL)own
 {
-    return [self getDynamicColor:[NCUtils colorFromHexString:(own ? @"#F2DDE4" : @"#F4EFEA")]
-                    withDarkMode:[NCUtils colorFromHexString:(own ? @"#492C3A" : @"#24242D")]];
+    // Keep the familiar iOS Messages distinction while carrying the DecoderSecure plum accent.
+    // Incoming bubbles stay neutral; outgoing bubbles remain readable with the system label color.
+    return [self getDynamicColor:[NCUtils colorFromHexString:(own ? @"#EBD2DC" : @"#F1F1F5")]
+                    withDarkMode:[NCUtils colorFromHexString:(own ? @"#60364B" : @"#28282E")]];
 }
 
 + (UIColor *)chatMetadataColorForOwnMessage:(BOOL)own
 {
-    return [self getDynamicColor:[NCUtils colorFromHexString:(own ? @"#6D3A4C" : @"#5D505A")]
-                    withDarkMode:[NCUtils colorFromHexString:(own ? @"#E0BAC7" : @"#C9BDCB")]];
+    return [self getDynamicColor:[NCUtils colorFromHexString:(own ? @"#603747" : @"#58565E")]
+                    withDarkMode:[NCUtils colorFromHexString:(own ? @"#E8C9D7" : @"#CAC8D0")]];
 }
 
 + (UIColor *)avatarPlaceholderColor
