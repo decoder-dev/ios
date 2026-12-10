@@ -2668,6 +2668,7 @@
 
 /* No comment provided by engineer. */
 "Unread messages" = "Unread messages";
+"%ld unread messages" = "%ld unread messages";
 
 /* Calling is not supported */
 "Unsupported" = "Unsupported";
