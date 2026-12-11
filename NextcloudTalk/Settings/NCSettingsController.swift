@@ -652,6 +652,7 @@ public class NCSettingsController: NSObject {
 
     enum PushSubscriptionError: Error {
         case keyPairGenerationFailed
+        case keyPairStorageFailed
         case pushTokenNotAvailable
         case accountNotAvailable
     }
@@ -674,11 +675,15 @@ public class NCSettingsController: NSObject {
         let bgTask = BGTaskHelper.startBackgroundTask(withName: "PushProxySubscription")
         defer { bgTask.stopBackgroundTask() }
 
-        let keyPair = try self.pushNotificationKeyPair(forAccountId: accountId)
-
-        guard let pushToken = NCKeyChainController.sharedInstance().combinedPushToken() else {
-            NCLog.log("Error while subscribing: Push token is not available.")
+        let keychain = NCKeyChainController.sharedInstance()
+        guard let pushToken = keychain.combinedPushToken() else {
+            NCLog.log("Push subscription waiting for APNs and PushKit registration.")
             throw PushSubscriptionError.pushTokenNotAvailable
+        }
+
+        guard NCAPIController.pushProxyURL != nil else {
+            NCLog.log("Push subscription unavailable: this build has no DecoderSecure push proxy URL.")
+            throw NCAPIController.ApiControllerError.pushProxyNotConfigured
         }
 
         guard let account = NCDatabaseManager.sharedInstance().talkAccount(forAccountId: accountId) else {
@@ -687,11 +692,15 @@ public class NCSettingsController: NSObject {
         }
 
         let registration: PushDeviceRegistration
+        let keyPair = try self.pushNotificationKeyPair(forAccountId: accountId)
 
         do {
-            registration = try await NCAPIController.sharedInstance().registerDevice(forAccount: account, withPublicKey: keyPair.publicKey)
+            registration = try await NCAPIController.sharedInstance().registerDevice(
+                forAccount: account, withPublicKey: keyPair.publicKey, pushTokenHash: keychain.pushTokenSHA512(pushToken)
+            )
         } catch {
-            NCLog.log("Error while subscribing to NC server. Error: \(error)")
+            let failure = error as NSError
+            NCLog.log("Nextcloud push subscription failed (\(failure.domain), \(failure.code)).")
             throw error
         }
 
@@ -702,11 +711,8 @@ public class NCSettingsController: NSObject {
         do {
             try await NCAPIController.sharedInstance().registerDevice(registration, atPushProxyWithPushToken: pushToken)
         } catch {
-            NCLog.log("Error while subscribing to Push Notification server. Error: \(error.localizedDescription)")
-            NCLog.log("Push notification, public key: \(registration.userPublicKey)")
-            NCLog.log("Push notification, device signature: \(registration.signature)")
-            NCLog.log("Push notification, device identifier: \(registration.deviceIdentifier)")
-            NCKeyChainController.sharedInstance().logCombinedPushToken()
+            let failure = error as NSError
+            NCLog.log("Push proxy subscription failed (\(failure.domain), \(failure.code)).")
             throw error
         }
 
@@ -728,8 +734,10 @@ public class NCSettingsController: NSObject {
         }
 
         // Stored before the NC server sees it, so concurrent subscriptions reuse this pair instead of generating their own
-        NCKeyChainController.sharedInstance().setPushNotificationPublicKey(keyPair.publicKey, forAccountId: accountId)
-        NCKeyChainController.sharedInstance().setPushNotificationPrivateKey(keyPair.privateKey, forAccountId: accountId)
+        guard NCKeyChainController.sharedInstance().storePushNotificationKeyPair(keyPair, forAccountId: accountId) else {
+            NCLog.log("Push subscription cannot store the notification keys in the shared Keychain.")
+            throw PushSubscriptionError.keyPairStorageFailed
+        }
 
         return keyPair
     }

@@ -44,6 +44,7 @@ class NCAPIController: NSObject, NKCommonDelegate {
     enum ApiControllerError: Error {
         case preconditionError
         case unexpectedOcsResponse
+        case pushProxyNotConfigured
     }
 
     // MARK: - Init
@@ -2568,16 +2569,28 @@ class NCAPIController: NSObject, NKCommonDelegate {
     // MARK: - Push Notifications
 
     @nonobjc
-    public func registerDevice(forAccount account: TalkAccount, withPublicKey publicKey: Data) async throws -> PushDeviceRegistration {
+    static let pushProxyURL: URL? = {
+        guard let value = Bundle.main.object(forInfoDictionaryKey: "DecoderSecurePushProxyURL") as? String,
+              let components = URLComponents(string: value),
+              components.scheme == "https", let host = components.host, !host.isEmpty,
+              components.user == nil, components.password == nil, components.query == nil, components.fragment == nil
+        else { return nil }
+
+        return components.url
+    }()
+
+    @nonobjc
+    public func registerDevice(forAccount account: TalkAccount, withPublicKey publicKey: Data, pushTokenHash: String) async throws -> PushDeviceRegistration {
+        guard let proxy = Self.pushProxyURL else { throw ApiControllerError.pushProxyNotConfigured }
         guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId),
               let devicePublicKey = String(data: publicKey, encoding: .utf8)
         else { throw ApiControllerError.preconditionError }
 
         let urlString = "\(account.server)/ocs/v2.php/apps/notifications/api/v2/push"
         let parameters = [
-            "pushTokenHash": NCKeyChainController.sharedInstance().pushTokenSHA512(),
+            "pushTokenHash": pushTokenHash,
             "devicePublicKey": devicePublicKey,
-            "proxyServer": pushNotificationServer
+            "proxyServer": proxy.absoluteString
         ]
 
         let ocsResponse = try await apiSessionManager.postOcs(urlString, account: account, parameters: parameters)
@@ -2605,7 +2618,8 @@ class NCAPIController: NSObject, NKCommonDelegate {
 
     @nonobjc
     public func registerDevice(_ registration: PushDeviceRegistration, atPushProxyWithPushToken pushToken: String) async throws {
-        let urlString = "\(pushNotificationServer)/devices"
+        guard let proxy = Self.pushProxyURL else { throw ApiControllerError.pushProxyNotConfigured }
+        let urlString = proxy.appendingPathComponent("devices").absoluteString
         let parameters = [
             "pushToken": pushToken,
             "deviceIdentifier": registration.deviceIdentifier,
@@ -2624,7 +2638,11 @@ class NCAPIController: NSObject, NKCommonDelegate {
 
     @nonobjc
     public func unregisterDevice(_ registration: PushDeviceRegistration, fromPushProxyWithCompletionBlock completionBlock: @escaping (_ error: Error?) -> Void) {
-        let urlString = "\(pushNotificationServer)/devices"
+        guard let proxy = Self.pushProxyURL else {
+            completionBlock(ApiControllerError.pushProxyNotConfigured)
+            return
+        }
+        let urlString = proxy.appendingPathComponent("devices").absoluteString
         let parameters = [
             "deviceIdentifier": registration.deviceIdentifier,
             "deviceIdentifierSignature": registration.signature,

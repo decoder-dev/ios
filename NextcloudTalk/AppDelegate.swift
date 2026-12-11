@@ -9,7 +9,6 @@ import Intents
 import UserNotifications
 import BackgroundTasks
 import SDWebImage
-import UICKeyChainStore
 
 @objc(AppDelegate)
 @objcMembers
@@ -209,14 +208,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate, PKPushRegistryDelegate {
     // MARK: - Push Notifications Registration
 
     private func checkForPushNotificationSubscription() {
-        guard let normalPushToken, let pushKitToken else {
+        guard let normalPushToken, pushKitToken != nil || NCUtils.isiOSAppOnMac() else {
             return
         }
 
-        // Store new Normal Push & PushKit tokens in Keychain
-        let keychain = UICKeyChainStore(service: bundleIdentifier, accessGroup: groupIdentifier)
-        keychain.setString(normalPushToken, forKey: kNCNormalPushTokenKey)
-        keychain.setString(pushKitToken, forKey: kNCPushKitTokenKey)
+        guard NCKeyChainController.sharedInstance().storePushTokens(normal: normalPushToken, voIP: pushKitToken) else {
+            NCLog.log("Push registration: unable to write tokens to the shared Keychain. Check the app group in the signing profile.")
+            return
+        }
 
         let isAppInBackground = UIApplication.shared.applicationState == .background
         // Subscribe only if both tokens have been generated and app is not running in the background (do not try to subscribe
@@ -232,14 +231,20 @@ class AppDelegate: UIResponder, UIApplicationDelegate, PKPushRegistryDelegate {
     // MARK: - Normal Push Notifications Delegate Methods
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
-        if deviceToken.isEmpty {
-            NSLog("Failed to create Normal Push token.")
+        guard !deviceToken.isEmpty else {
+            NCLog.log("APNs returned an empty device token.")
             return
         }
 
         normalPushToken = self.string(withDeviceToken: deviceToken)
+        NCLog.log("APNs device token received.")
         self.checkForPushNotificationSubscription()
         self.registerInteractivePushNotification()
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        let registrationError = error as NSError
+        NCLog.log("APNs registration failed (\(registrationError.domain), \(registrationError.code)): \(registrationError.localizedDescription)")
     }
 
     private func registerInteractivePushNotification() {
@@ -312,13 +317,21 @@ class AppDelegate: UIResponder, UIApplicationDelegate, PKPushRegistryDelegate {
     // MARK: - PushKit Delegate Methods
 
     func pushRegistry(_ registry: PKPushRegistry, didUpdate credentials: PKPushCredentials, for type: PKPushType) {
-        if credentials.token.isEmpty {
-            NSLog("Failed to create PushKit token.")
+        guard type == .voIP, !credentials.token.isEmpty else {
+            NCLog.log("PushKit did not supply a VoIP token.")
             return
         }
 
         pushKitToken = self.string(withDeviceToken: credentials.token)
+        NCLog.log("PushKit VoIP token received.")
         self.checkForPushNotificationSubscription()
+    }
+
+    func pushRegistry(_ registry: PKPushRegistry, didInvalidatePushTokenFor type: PKPushType) {
+        guard type == .voIP else { return }
+        pushKitToken = nil
+        NCKeyChainController.sharedInstance().removeVoIPPushToken()
+        NCLog.log("PushKit VoIP token invalidated.")
     }
 
     func pushRegistry(_ registry: PKPushRegistry, didReceiveIncomingPushWith payload: PKPushPayload, for type: PKPushType, completion: @escaping () -> Void) {

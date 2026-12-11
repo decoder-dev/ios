@@ -64,6 +64,8 @@ jobs:
           python Scripts/validate_brand_assets.py
 
       - name: Archive DecoderSecure for iOS devices
+        env:
+          DECODERSECURE_PUSH_PROXY_URL: ${{ vars.DECODERSECURE_PUSH_PROXY_URL }}
         run: |
           set -o pipefail && \
           xcodebuild archive \
@@ -76,6 +78,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             DEVELOPMENT_TEAM='' \
+            "DECODERSECURE_PUSH_PROXY_URL=$DECODERSECURE_PUSH_PROXY_URL" \
             COMPILER_INDEX_STORE_ENABLE=NO \
             | xcbeautify --quieter
 
