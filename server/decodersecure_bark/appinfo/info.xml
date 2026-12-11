@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
+	<id>decodersecure_bark</id>
+	<name>DecoderSecure Bark Notifications</name>
+	<summary>Deliver generic Nextcloud Talk alerts to Bark</summary>
+	<description>Forwards opted-in users' message and call notifications without chat content.</description>
+	<version>1.0.0</version>
+	<licence>agpl</licence>
+	<author>DecoderSecure</author>
+	<namespace>DecoderSecureBark</namespace>
+	<category>communication</category>
+	<bugs>https://github.com/decoder-dev/ios/issues</bugs>
+	<dependencies>
+		<nextcloud min-version="31" max-version="35"/>
+	</dependencies>
+	<commands>
+		<command>OCA\DecoderSecureBark\Command\BarkCommand</command>
+	</commands>
+</info>
